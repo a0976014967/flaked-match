@@ -1,0 +1,11 @@
+# 若构建器被设为 Nixpacks，仍然只安装并启动仓库根目录的 Node 对局服。
+providers = ["node"]
+
+[phases.setup]
+nixPkgs = ["nodejs_22"]
+
+[phases.install]
+cmds = ["npm install"]
+
+[start]
+cmd = "npm start"

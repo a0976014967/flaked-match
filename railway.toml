@@ -1,0 +1,30 @@
+# 只构建并启动仓库根目录的 Node 对局服。
+# unity/ 与 webplay/ 不参与这次部署。监视路径只盯对局服文件，
+# 改网页或 Unity 不会单独触发对局服重新部署。
+
+[build]
+builder = "RAILPACK"
+buildCommand = "npm install"
+watchPatterns = [
+  "/server/**",
+  "/src/**",
+  "/package.json",
+  "/package-lock.json",
+  "/.node-version",
+  "/railway.toml",
+  "/railpack.json",
+  "/nixpacks.toml",
+  "/.nixpacksignore",
+  "/Dockerfile",
+  "/.dockerignore",
+]
+
+[deploy]
+startCommand = "npm start"
+healthcheckPath = "/health"
+runtime = "V2"
+ipv6EgressEnabled = false
+
+# 与当前 production 服务一致，避免配置文件盖掉已有区域。
+[deploy.multiRegionConfig.asia-southeast1-eqsg3a]
+numReplicas = 1

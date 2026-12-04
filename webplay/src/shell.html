@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#12141a">
+  <title>flaked · 鸽子守家（网页试玩）</title>
+  <style>/*__CSS__*/</style>
+</head>
+<body>
+  <div id="app">
+    <header id="hud"></header>
+    <div id="wave-panel" class="hidden"></div>
+    <div id="stage">
+      <canvas id="game"></canvas>
+      <div id="banner" class="hidden"></div>
+      <div id="flavor" class="hidden">鸽了</div>
+      <div id="hint"></div>
+      <div id="coach" class="hidden"></div>
+      <div id="place-toast" class="hidden"></div>
+      <div id="shop" class="hidden"></div>
+      <div id="overlay" class="hidden"></div>
+    </div>
+    <div id="setup-bar" class="hidden">
+      <div class="setup-copy" id="setup-copy">点地图选定位置（点后会定住），再点「确认地基」。</div>
+      <button type="button" id="confirm-base">确认地基</button>
+    </div>
+    <div id="stocks"></div>
+    <div id="controls">
+      <div class="stick-wrap" id="move-wrap">
+        <div class="stick-lab">移动</div>
+        <div id="joy" aria-label="移动摇杆"><div id="knob" class="knob"></div></div>
+      </div>
+      <div id="btns">
+        <button type="button" data-act="atk">射击</button>
+        <button type="button" data-act="skill">技能</button>
+        <button type="button" data-act="place">放置</button>
+        <button type="button" data-act="rotate">旋转</button>
+        <button type="button" data-act="shop">商店</button>
+        <button type="button" data-act="wave">开波</button>
+        <button type="button" data-act="repair">修理</button>
+        <button type="button" data-act="recall">收回</button>
+      </div>
+      <div class="stick-wrap" id="aim-wrap">
+        <div class="stick-lab">瞄准</div>
+        <div id="aim-joy" aria-label="瞄准摇杆"><div id="aim-knob" class="knob"></div></div>
+      </div>
+    </div>
+  </div>
+  <script>/*__JS__*/</script>
+</body>
+</html>

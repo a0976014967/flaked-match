@@ -1,0 +1,64 @@
+# Unity
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+[Mm]emoryCaptures/
+[Rr]ecordings/
+*.pidb
+*.boh
+*.svd
+*.user
+*.userprefs
+*.csproj
+!Tools/**/*.csproj
+*.unityproj
+*.sln
+*.suo
+*.tmp
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+.vs/
+.idea/
+*.apk
+*.aab
+*.app
+*.exe
+sysinfo.txt
+CrashLogs/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Secrets
+.env
+.env.*
+*.pem
+*.key
+!*keep*.key
+credentials.json
+*secret*
+*credentials*
+
+# Tools / tests build
+Tools/**/bin/
+Tools/**/obj/
+dotnet/
+
+# 源角色表不在这个公开仓库
+Assets/_Game/Art/Source/skeleton-roster.jpg
+Assets/_Game/Art/Source/skeleton-roster.jpg.meta
+Assets/StreamingAssets/Enemies/archer.png
+Assets/StreamingAssets/Enemies/archer.png.meta
+Assets/StreamingAssets/Enemies/bone_dragon.png
+Assets/StreamingAssets/Enemies/bone_dragon.png.meta
+Assets/StreamingAssets/Enemies/executioner.png
+Assets/StreamingAssets/Enemies/executioner.png.meta
+Assets/StreamingAssets/Enemies/shield_swordsman.png
+Assets/StreamingAssets/Enemies/shield_swordsman.png.meta

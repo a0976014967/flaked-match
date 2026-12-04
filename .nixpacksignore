@@ -1,0 +1,9 @@
+unity
+webplay
+docs
+**/*.csproj
+**/*.sln
+.git
+**/.env
+**/.env.*
+**/node_modules

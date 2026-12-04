@@ -1,5 +1,5 @@
-# 若把本目录放到 Render 能克隆的公开 Git 仓库根目录，可用 Blueprint。
-# 官方已连接的 Git 提供商不含 Gitee。
+# 历史 Blueprint。当前对外好友房用 Railway（见 railway.toml），不要再开一套 Render 服务。
+# 若仍用这份 Blueprint，它也只在仓库根目录执行 npm start，不会构建 unity/。
 services:
   - type: web
     name: flaked-match

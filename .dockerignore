@@ -1,1 +1,12 @@
+# Railpack 与 Docker 都读取本文件。
+# 对局服镜像只需要仓库根目录的 Node 服务，不能把 Unity 或网页客户端打进去。
+unity
+webplay
+docs
+.git
+**/.env
+**/.env.*
+**/node_modules
+**/*.csproj
+**/*.sln
 README.md

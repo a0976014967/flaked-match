@@ -1,4 +1,7 @@
-# 可选：推到 Docker Hub 后，在 Render 用 Existing Image 部署（无需 GitHub）
+# 可选镜像：只复制仓库根目录的对局服。
+# Railway 当前用 Railpack（见 railway.toml、railpack.json）。
+# .dockerignore 会排除 unity/ 与 webplay/，即使改用本 Dockerfile 也不会把它们打进镜像。
+# 早期曾用于 Render 的 Existing Image 路径；对外好友房现在走 Railway。
 FROM node:22-alpine
 WORKDIR /app
 COPY package.json ./
