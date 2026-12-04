@@ -82,7 +82,11 @@ function handleMessage(sock, recRef, data) {
   if (typ === "start") {
     const res = startRoom(rec.room, playerId);
     if (!res.ok) { json(sock, { type: "error", message: res.error }); return; }
-    rec.session = new AuthoritySession({ play: true, playerIds: res.playerIds });
+    rec.session = new AuthoritySession({
+      play: true,
+      playerIds: res.playerIds,
+      hostId: rec.room.hostId
+    });
     broadcast(rec.room.code, { type: "room", room: publicRoom(rec.room) });
     broadcast(rec.room.code, { type: "matchStart", snapshot: rec.session.snapshot() });
     return;
@@ -97,23 +101,35 @@ function handleMessage(sock, recRef, data) {
     return;
   }
   if (typ === "leave") {
-    leaveRoom(rec.room, playerId);
-    rec.clients.delete(playerId);
-    broadcast(rec.room.code, { type: "room", room: publicRoom(rec.room) });
+    releasePlayer(rec, playerId);
     return;
   }
+}
+
+function releasePlayer(rec, playerId) {
+  if (!rec || !playerId) return;
+  leaveRoom(rec.room, playerId);
+  rec.clients.delete(playerId);
+  if (rec.session) rec.session.hostId = rec.room.hostId;
+  broadcast(rec.room.code, { type: "room", room: publicRoom(rec.room) });
+}
+
+function tickRoom(rec, now = Date.now(), dt = TICK_MS / 1000) {
+  if (!rec) return null;
+  expireDisconnects(rec.room, now);
+  if (!rec.session || rec.room.status !== "playing") return null;
+  // 每拍以房间里的现任房主为准，不看客户端意图里自报的身份。
+  rec.session.hostId = rec.room.hostId;
+  const snap = rec.session.tick(dt);
+  broadcast(rec.room.code, { type: "snapshot", snapshot: snap });
+  if (endedPhase(snap.phase)) rec.room.status = "ended";
+  return snap;
 }
 
 function tickRooms() {
   const now = Date.now();
   const dt = TICK_MS / 1000;
-  for (const rec of rooms.values()) {
-    expireDisconnects(rec.room, now);
-    if (!rec.session || rec.room.status !== "playing") continue;
-    const snap = rec.session.tick(dt);
-    broadcast(rec.room.code, { type: "snapshot", snapshot: snap });
-    if (endedPhase(snap.phase)) rec.room.status = "ended";
-  }
+  for (const rec of rooms.values()) tickRoom(rec, now, dt);
 }
 
 /* --- 极简 WebSocket（RFC6455 文本帧） --- */
@@ -187,9 +203,7 @@ function attachSocket(socket) {
   socket.on("close", () => {
     const rec = socket._roomCode ? rooms.get(socket._roomCode) : null;
     if (!rec || !socket._playerId) return;
-    leaveRoom(rec.room, socket._playerId);
-    rec.clients.delete(socket._playerId);
-    broadcast(rec.room.code, { type: "room", room: publicRoom(rec.room) });
+    releasePlayer(rec, socket._playerId);
   });
   socket.on("error", () => {});
 }
@@ -226,4 +240,4 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   setInterval(tickRooms, TICK_MS);
 }
 
-export { server, rooms, tickRooms, handleMessage, PORT };
+export { server, rooms, tickRooms, tickRoom, handleMessage, PORT };

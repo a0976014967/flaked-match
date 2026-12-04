@@ -87,7 +87,7 @@ export function serializeMatch(sim) {
 }
 
 export class AuthoritySession {
-  constructor({ play = true, playerIds = [1] } = {}) {
+  constructor({ play = true, playerIds = [1], hostId = null } = {}) {
     this.sim = play ? newPlayMatch() : newMatch();
     const ids = playerIds.length ? playerIds : [this.sim.config.localPlayerId];
     // 保证第一位与 localPlayerId 对齐，其余 addPlayer
@@ -98,6 +98,8 @@ export class AuthoritySession {
     for (const id of ids) {
       if (!this.sim.getHero(id)) this.sim.addPlayer(id);
     }
+    this.hostId = hostId ?? ids[0];
+    this.sim.hostPlayerId = this.hostId;
     this._intents = Object.create(null);
     this.rejected = [];
   }
@@ -124,6 +126,7 @@ export class AuthoritySession {
 
   tick(dt) {
     this.rejected.length = 0;
+    this.sim.hostPlayerId = this.hostId;
     this.sim.tick(dt, { intents: this._intents });
     return this.snapshot();
   }
