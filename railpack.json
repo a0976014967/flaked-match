@@ -1,0 +1,17 @@
+{
+  "$schema": "https://schema.railpack.com",
+  "provider": "node",
+  "exclude": [
+    "unity",
+    "unity/**",
+    "webplay",
+    "webplay/**",
+    "docs",
+    "docs/**",
+    "**/*.csproj",
+    "**/*.sln"
+  ],
+  "deploy": {
+    "startCommand": "npm start"
+  }
+}

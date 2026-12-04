@@ -1,0 +1,4103 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#12141a">
+  <title>flaked · 鸽子守家（网页试玩）</title>
+  <style>:root {
+  --bg: #12141a;
+  --panel: #1c2028;
+  --ink: #f3efe6;
+  --muted: #b7b1a4;
+  --gold: #e6b800;
+  --accent: #d4a25a;
+  --btn: #2b3240;
+  --btn-on: #4a3a1e;
+  --danger: #c44c3a;
+  --ok: #5ea05a;
+  --chrome-bottom: 72px; /* deed.page 角标 + 手机浏览器底栏 */
+  --vvh: 100dvh;
+  --vv-top: 0px;
+  --vv-bottom: 0px;
+  --setup-dock-space: calc(76px + var(--chrome-bottom) + env(safe-area-inset-bottom, 0px));
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0; padding: 0;
+  background: var(--bg); color: var(--ink);
+  font-family: "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  overflow: hidden;
+  user-select: none;
+  /* 不要用 none，否则首页说明、商店列表都滑不动 */
+  touch-action: manipulation;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  /* 100vh 只能当旧浏览器回退，且必须写在 svh/dvh/--vvh 前面，不能盖掉可见视口 */
+  height: 100vh;
+  height: 100svh;
+  height: 100dvh;
+  height: var(--vvh, 100dvh);
+  max-height: 100svh;
+  max-height: 100dvh;
+  max-height: var(--vvh, 100dvh);
+}
+#app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100svh;
+  height: 100dvh;
+  height: var(--vvh, 100dvh);
+  max-height: 100svh;
+  max-height: 100dvh;
+  max-height: var(--vvh, 100dvh);
+  min-height: 0;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  background: #16181f;
+  overflow: hidden;
+}
+#hud {
+  flex: 0 0 auto;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 6px;
+  font-size: 13px;
+  line-height: 1.45;
+  background: linear-gradient(#1a1d26, #16181f);
+}
+#hud .row { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+#hud b { color: var(--gold); font-weight: 700; }
+#stage { position: relative; flex: 1 1 auto; min-height: 200px; background: #0e1014; }
+#game { display: block; width: 100%; height: 100%; touch-action: none; }
+#flavor {
+  position: absolute; left: 50%; top: 38%;
+  transform: translate(-50%, -50%);
+  font-size: clamp(42px, 14vw, 72px);
+  font-weight: 800;
+  color: #ffe566;
+  text-shadow: 0 2px 0 #7a5a00, 0 8px 24px rgba(0,0,0,.45);
+  pointer-events: none;
+  letter-spacing: 0.08em;
+}
+#hint {
+  position: absolute; left: 8px; right: 8px; bottom: 6px;
+  font-size: 13px; color: #f0e6c8;
+  text-shadow: 0 1px 4px #000;
+  pointer-events: none;
+  text-align: center;
+}
+#coach {
+  position: absolute; left: 8px; right: 8px; top: 8px;
+  z-index: 3;
+  background: rgba(16, 18, 24, 0.88);
+  border: 1px solid #c9a24a;
+  color: #ffe9b0;
+  font-size: 13px;
+  line-height: 1.45;
+  padding: 8px 10px;
+  border-radius: 10px;
+  pointer-events: none;
+  text-align: left;
+  box-shadow: 0 4px 16px rgba(0,0,0,.4);
+}
+#place-toast {
+  position: absolute; left: 12px; right: 12px; top: 42%;
+  z-index: 6;
+  transform: translateY(-50%);
+  background: rgba(40, 16, 12, 0.94);
+  border: 2px solid #ffb070;
+  color: #fff3dc;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+  padding: 14px 16px;
+  border-radius: 12px;
+  text-align: center;
+  pointer-events: none;
+  box-shadow: 0 8px 24px rgba(0,0,0,.45);
+}
+#stocks {
+  display: flex; gap: 6px; padding: 6px 10px 0;
+  overflow-x: auto;
+  touch-action: pan-x;
+}
+.chip, #controls button, #shop button, .go, #again, #shopClose, #goPlace {
+  appearance: none; border: 0; color: var(--ink);
+  background: var(--btn); border-radius: 10px;
+  font: inherit; padding: 8px 10px; min-height: 40px;
+}
+.chip {
+  flex: 1 0 auto;
+  min-width: 108px;
+  min-height: 44px;
+  font-weight: 700;
+  font-size: 14px;
+}
+.chip.on, .goods.on { background: var(--btn-on); outline: 2px solid var(--accent); }
+.chip.empty { opacity: 0.72; }
+#btns button[data-act="place"].on { background: #5a4a22; outline: 2px solid #ffd978; }
+.shop-actions { display: flex; gap: 8px; margin-top: 8px; flex: 0 0 auto; }
+#goPlace { flex: 1; background: #5a8a46; font-weight: 700; }
+#shopClose { flex: 1; }
+#controls {
+  display: grid;
+  grid-template-columns: 132px 1fr;
+  gap: 8px;
+  padding: 8px 10px calc(12px + var(--chrome-bottom) + env(safe-area-inset-bottom, 0px));
+  background: #12141a;
+  align-items: center;
+}
+#joy {
+  width: 124px; height: 124px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 40%, #2c3340, #1a1e26);
+  border: 2px solid #3a4250;
+  position: relative;
+  touch-action: none;
+  justify-self: start;
+}
+#knob {
+  width: 52px; height: 52px; border-radius: 50%;
+  background: #d4a25a;
+  position: absolute; left: 50%; top: 50%;
+  margin: -26px 0 0 -26px;
+  box-shadow: 0 2px 6px rgba(0,0,0,.4);
+  pointer-events: none;
+}
+#btns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+#btns button { min-height: 48px; font-size: 15px; font-weight: 600; }
+#btns button[data-act="wave"] { background: #2e4a32; }
+#btns button[data-act="shop"] { background: #3a3420; }
+#btns button[data-act="skill"] { background: #24364a; }
+#shop, #overlay {
+  position: absolute; inset: 0;
+  background: rgba(8,10,14,.72);
+  display: flex; align-items: stretch; justify-content: center;
+  padding: 10px 10px calc(var(--chrome-bottom) + env(safe-area-inset-bottom, 0px) + var(--vv-bottom, 0px));
+  z-index: 5;
+  overflow: hidden;
+}
+body.intro-mode #overlay,
+body.lobby-mode #overlay,
+body.end-mode #overlay {
+  position: fixed;
+  inset: auto;
+  top: var(--vv-top, 0px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 560px;
+  height: var(--vvh, 100dvh);
+  z-index: 25;
+}
+.hidden { display: none !important; }
+#shop {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+#shop:not(.hidden) { display: flex; }
+#shop h3, .card h1, .card h2 { margin: 0 0 8px; }
+#shop {
+  width: 100%;
+  background: transparent;
+  pointer-events: none;
+}
+.card {
+  width: min(100%, 420px);
+}
+#shop > * { pointer-events: auto; }
+#shop h3, #shop p, #shop .goods, #shop #shopClose {
+  background: #1e232c;
+}
+#shop { display: none; }
+#shop:not(.hidden) {
+  display: flex;
+  position: fixed;
+  inset: auto;
+  left: 50%;
+  right: auto;
+  top: auto;
+  bottom: var(--vv-bottom, 0px);
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 560px;
+  height: auto;
+  z-index: 20;
+  background: transparent;
+  pointer-events: none;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: stretch;
+  gap: 0;
+  padding: 0 8px calc(8px + var(--chrome-bottom) + env(safe-area-inset-bottom, 0px));
+  overflow: visible;
+}
+.shop-panel {
+  pointer-events: auto;
+  width: 100%;
+  background: #1e232c;
+  border: 1px solid #c9a24a;
+  border-radius: 14px 14px 10px 10px;
+  box-shadow: 0 -8px 28px rgba(0,0,0,.45);
+  display: flex;
+  flex-direction: column;
+  max-height: min(42vh, 340px);
+  overflow: hidden;
+  padding: 8px 10px 10px;
+}
+.shop-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: min(24vh, 180px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#shop h3, #shop p { padding: 8px 12px; border-radius: 10px; margin: 0; }
+#shop .goods {
+  padding: 10px 12px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+}
+#shop .goods-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: left;
+}
+#shop .goods-price {
+  flex: 0 0 auto;
+  margin-left: auto;
+  color: var(--gold);
+  font-weight: 700;
+  font-size: 16px;
+  white-space: nowrap;
+  text-align: right;
+}
+#shop .goods.poor .goods-price { color: var(--muted); }
+#shop .tiny, p.tiny, .sub { color: var(--muted); font-size: 12px; }
+.card {
+  background: #1e232c;
+  padding: 22px 20px;
+  border-radius: 16px;
+  text-align: center;
+  box-shadow: 0 12px 40px rgba(0,0,0,.45);
+}
+.card p { margin: 0 0 10px; }
+#overlay .card, .sheet {
+  display: flex;
+  flex-direction: column;
+  max-height: 100%;
+  width: min(100%, 420px);
+  margin: auto 0;
+  padding: 0;
+  overflow: hidden;
+}
+.sheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  padding: 18px 18px 8px;
+  text-align: center;
+}
+.sheet-actions {
+  flex: 0 0 auto;
+  padding: 10px 18px 14px;
+  border-top: 1px solid #3a3220;
+  background: #1e232c;
+}
+.sheet-actions .menu-actions { margin-top: 0; }
+details.howto {
+  text-align: left;
+  margin: 8px 0 12px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #181c24;
+  touch-action: pan-y;
+}
+details.howto summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: #ffd978;
+  list-style: none;
+  touch-action: manipulation;
+}
+details.howto summary::-webkit-details-marker { display: none; }
+details.howto summary::after { content: " ▾"; color: var(--muted); font-weight: 400; }
+details.howto[open] summary::after { content: " ▴"; }
+details.howto p { margin: 8px 0 0; }
+.field-row { text-align: left; }
+#overlay input[type=text], .card input[type=text] {
+  user-select: text;
+  touch-action: manipulation;
+}
+.go, #again {
+  min-width: 160px; min-height: 48px;
+  background: #5a8a46; font-weight: 700; font-size: 17px;
+}
+#shop .shop-actions #shopClose { width: auto; flex: 1; }
+@media (min-height: 800px) {
+  #joy { width: 140px; height: 140px; }
+  #controls { grid-template-columns: 148px 1fr; }
+}
+
+#banner {
+  position: absolute; left: 50%; top: 12%;
+  transform: translate(-50%, 0);
+  font-size: clamp(20px, 6vw, 32px);
+  font-weight: 800;
+  color: #ffe9a8;
+  text-shadow: 0 2px 0 #4a3000, 0 6px 18px rgba(0,0,0,.5);
+  pointer-events: none;
+  letter-spacing: 0.06em;
+  text-align: center;
+  white-space: nowrap;
+}
+#controls {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 6px;
+  padding: 6px 8px calc(12px + var(--chrome-bottom) + env(safe-area-inset-bottom, 0px));
+  background: #12141a;
+  align-items: end;
+}
+.stick-wrap { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.stick-lab { font-size: 10px; color: var(--muted); }
+#joy, #aim-joy {
+  width: 104px; height: 104px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 40%, #2c3340, #1a1e26);
+  border: 2px solid #3a4250;
+  position: relative;
+  touch-action: none;
+}
+#aim-joy { border-color: #4a6a7a; background: radial-gradient(circle at 50% 40%, #2a3a46, #152028); }
+#joy .knob, #aim-knob, .knob {
+  width: 44px; height: 44px; border-radius: 50%;
+  background: #d4a25a;
+  position: absolute; left: 50%; top: 50%;
+  margin: -22px 0 0 -22px;
+  box-shadow: 0 2px 6px rgba(0,0,0,.4);
+  pointer-events: none;
+}
+#aim-knob { background: #7eb3d4; }
+#btns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+#btns button { min-height: 44px; font-size: 14px; font-weight: 600; }
+#setup-bar {
+  display: flex; flex-direction: column; align-items: center;
+  gap: 6px;
+  padding: 8px 12px calc(12px + var(--chrome-bottom) + env(safe-area-inset-bottom, 0px));
+  justify-content: flex-start;
+  background: #1c2418;
+  border-top: 2px solid #c9a24a;
+  position: fixed;
+  left: 50%;
+  right: auto;
+  bottom: var(--vv-bottom, 0px);
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 560px;
+  z-index: 30;
+  box-sizing: border-box;
+}
+#setup-bar.hidden { display: none !important; }
+.setup-copy {
+  font-size: 13px; color: #ffe9b0; text-align: center; line-height: 1.35;
+  max-width: 22em;
+}
+#confirm-base {
+  min-height: 56px; min-width: 82%;
+  flex: 0 0 auto;
+  background: #5a8a46; font-weight: 800; font-size: 20px;
+  color: #fff8e8; letter-spacing: 0.06em;
+  box-shadow: 0 4px 14px rgba(0,0,0,.35);
+}
+body.setup-mode #stage {
+  padding-bottom: var(--setup-dock-space);
+}
+body.setup-mode #hud {
+  padding: calc(4px + env(safe-area-inset-top, 0px)) 10px 4px;
+  font-size: 12px;
+}
+body.setup-mode #coach,
+body.setup-mode #hint { display: none !important; }
+#confirm-base:disabled { background: #2b3240; color: #888; box-shadow: none; }
+body.setup-mode #coach {
+  display: block;
+  top: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  background: rgba(22, 28, 16, 0.92);
+}
+body.setup-mode #aim-wrap, body.setup-mode #btns, body.setup-mode #stocks, body.setup-mode #move-wrap {
+  display: none;
+}
+body.setup-mode #controls { display: none; }
+body.intro-mode #controls, body.intro-mode #stocks, body.intro-mode #setup-bar, body.intro-mode #coach, body.intro-mode #place-toast { display: none !important; }
+body.setup-mode #place-toast { display: none !important; }
+@media (min-height: 800px) {
+  #joy, #aim-joy { width: 120px; height: 120px; }
+}
+#hud .funds { color: var(--gold); }
+#hud .wave-soon { color: #ffd978; }
+
+#wave-panel {
+  padding: 6px 10px 4px;
+  background: #161920;
+  border-bottom: 1px solid #3a3220;
+  color: #f0e6c8;
+  font-size: 13px;
+  line-height: 1.4;
+}
+#wave-panel .wave-title { font-weight: 700; color: #ffd978; }
+#wave-panel .wave-line { margin-top: 2px; }
+#wave-panel .role-smash { color: #ff9a6a; }
+#wave-panel .role-fly { color: #8ecbff; }
+#wave-panel .wave-hint { color: var(--muted); font-size: 12px; margin-top: 2px; }
+#btns button[data-act="repair"] { background: #3a2c20; }
+#btns button[data-act="wave"].reward { background: #3a5a32; }
+.card .stats { text-align: left; margin: 10px auto; max-width: 20em; padding: 0; }
+.card .stats li { margin: 3px 0; color: #e8dcc0; }
+body.setup-mode #wave-panel, body.intro-mode #wave-panel { display: none !important; }
+
+body.lobby-mode #controls, body.lobby-mode #stocks, body.lobby-mode #setup-bar,
+body.lobby-mode #coach, body.lobby-mode #place-toast, body.lobby-mode #wave-panel { display: none !important; }
+.card .menu-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.card .menu-actions button, .lobby .copy { min-height: 44px; font-weight: 700; }
+.card label { display: block; text-align: left; font-size: 13px; color: var(--muted); margin: 8px 0 4px; }
+.card input[type=text] {
+  width: 100%; box-sizing: border-box; min-height: 44px; border-radius: 10px;
+  border: 1px solid #4a4333; background: #1a1d24; color: var(--ink);
+  font: inherit; padding: 8px 10px; letter-spacing: 0.06em;
+}
+.room-code {
+  font-size: 28px; font-weight: 800; letter-spacing: 0.18em;
+  color: #ffe08a; text-align: center; margin: 8px 0;
+}
+.seat-list { list-style: none; padding: 0; margin: 8px 0; text-align: left; }
+.seat-list li { padding: 6px 0; border-bottom: 1px solid #2a2e36; }
+.seat-list .tag { color: #ffd978; font-size: 12px; margin-left: 6px; }
+.lobby-status { color: var(--muted); font-size: 13px; }
+#go-create { background: #3a5a32; }
+#go-join { background: #2a3a4a; }
+
+@media (max-height: 720px) {
+  #joy, #aim-joy { width: 84px; height: 84px; }
+  #joy .knob, #aim-knob, .knob { width: 36px; height: 36px; margin: -18px 0 0 -18px; }
+  #btns button { min-height: 40px; font-size: 13px; }
+  #confirm-base { min-height: 50px; font-size: 18px; }
+  .setup-copy { font-size: 12px; }
+  #wave-panel { font-size: 12px; padding: 4px 8px; }
+  #coach { font-size: 13px; padding: 6px 8px; }
+}
+#stocks { touch-action: pan-x; }
+
+body.play-mode #stage {
+  min-height: min(42svh, 42dvh, 280px);
+  flex: 1 1 auto;
+}
+body.play-mode #controls {
+  flex: 0 1 auto;
+}
+@media (max-height: 720px) {
+  #btns { grid-template-columns: repeat(4, 1fr); }
+  #btns button { min-height: 40px; font-size: 12px; }
+  body.play-mode #controls {
+    padding: 4px 6px calc(8px + var(--chrome-bottom) + env(safe-area-inset-bottom, 0px));
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  body.play-mode #move-wrap,
+  body.play-mode #aim-wrap { display: none; }
+  body.play-mode #controls {
+    grid-template-columns: 1fr;
+    padding: 6px 8px calc(10px + var(--chrome-bottom) + env(safe-area-inset-bottom, 0px));
+  }
+  body.play-mode #btns { grid-template-columns: repeat(4, 1fr); }
+  body.play-mode #btns button { min-height: 40px; }
+}
+</style>
+</head>
+<body>
+  <div id="app">
+    <header id="hud"></header>
+    <div id="wave-panel" class="hidden"></div>
+    <div id="stage">
+      <canvas id="game"></canvas>
+      <div id="banner" class="hidden"></div>
+      <div id="flavor" class="hidden">鸽了</div>
+      <div id="hint"></div>
+      <div id="coach" class="hidden"></div>
+      <div id="place-toast" class="hidden"></div>
+      <div id="shop" class="hidden"></div>
+      <div id="overlay" class="hidden"></div>
+    </div>
+    <div id="setup-bar" class="hidden">
+      <div class="setup-copy" id="setup-copy">点地图选定位置（点后会定住），再点「确认地基」。</div>
+      <button type="button" id="confirm-base">确认地基</button>
+    </div>
+    <div id="stocks"></div>
+    <div id="controls">
+      <div class="stick-wrap" id="move-wrap">
+        <div class="stick-lab">移动</div>
+        <div id="joy" aria-label="移动摇杆"><div id="knob" class="knob"></div></div>
+      </div>
+      <div id="btns">
+        <button type="button" data-act="atk">射击</button>
+        <button type="button" data-act="skill">技能</button>
+        <button type="button" data-act="place">放置</button>
+        <button type="button" data-act="rotate">旋转</button>
+        <button type="button" data-act="shop">商店</button>
+        <button type="button" data-act="wave">开波</button>
+        <button type="button" data-act="repair">修理</button>
+        <button type="button" data-act="recall">收回</button>
+      </div>
+      <div class="stick-wrap" id="aim-wrap">
+        <div class="stick-lab">瞄准</div>
+        <div id="aim-joy" aria-label="瞄准摇杆"><div id="aim-knob" class="knob"></div></div>
+      </div>
+    </div>
+  </div>
+  <script>/* flaked v1 权威模拟（由 Unity C# 对局逻辑移植，供网页试玩与自动化测试）。 */
+const EnemyKind = { Walker: 0, Archer: 1, Smasher: 2, Flyer: 3 };
+const MatchPhase = { Prep: 0, Combat: 1, Victory: 2, Defeat: 3 };
+const CellBlockKind = { None: 0, Barricade: 1, Base: 2, Entrance: 3, Solid: 4 };
+
+function vec3(x = 0, y = 0, z = 0) {
+  return { x, y, z };
+}
+function vadd(a, b) { return vec3(a.x + b.x, a.y + b.y, a.z + b.z); }
+function vsub(a, b) { return vec3(a.x - b.x, a.y - b.y, a.z - b.z); }
+function vscale(a, s) { return vec3(a.x * s, a.y * s, a.z * s); }
+function vmag(a) { return Math.sqrt(a.x * a.x + a.y * a.y + a.z * a.z); }
+function vdist(a, b) { return vmag(vsub(a, b)); }
+function vnorm(a) {
+  const m = vmag(a);
+  if (m <= 0.0001) return vec3();
+  return vscale(a, 1 / m);
+}
+
+/** C# MidpointRounding.ToEven（与手册取整一致） */
+function csharpRound(n) {
+  if (!Number.isFinite(n)) return 0;
+  const sign = n < 0 ? -1 : 1;
+  const a = Math.abs(n);
+  const floor = Math.floor(a);
+  const frac = a - floor;
+  if (frac > 0.5) return sign * (floor + 1);
+  if (frac < 0.5) return sign * floor;
+  return sign * (floor % 2 === 0 ? floor : floor + 1);
+}
+
+function scaleHp(baseHp, waveIndexZeroBased, growth) {
+  return csharpRound(baseHp * (1.0 + growth * waveIndexZeroBased));
+}
+function scaleDamage(baseDamage, waveIndexZeroBased, growth) {
+  return csharpRound(baseDamage * (1.0 + growth * waveIndexZeroBased));
+}
+
+function enemyRoleLabel(def) {
+  if (!def) return "地面";
+  if (def.smashBarricades) return "砸墙";
+  if (def.ignoreBarricades) return "飞行";
+  return "地面";
+}
+
+function describeWaveComposition(config, waveIndex) {
+  const wave = config && config.waves ? config.waves[waveIndex] : null;
+  if (!wave) return [];
+  return wave.spawns.map((s) => {
+    const def = (config.enemyTypes || []).find((t) => t.kind === s.kind);
+    const hp = def ? scaleHp(def.maxHp, waveIndex, config.waveHpGrowth || 0) : 0;
+    const damage = def ? scaleDamage(def.baseDamage, waveIndex, config.waveDamageGrowth || 0) : 0;
+    return {
+      kind: s.kind,
+      name: def ? def.name : "敌人",
+      count: s.count,
+      role: enemyRoleLabel(def),
+      hp,
+      damage
+    };
+  });
+}
+
+function formatWavePreviewLine(rows) {
+  return (rows || []).map((r) => {
+    const tag = r.role && r.role !== "地面" ? "（" + r.role + "）" : "";
+    return r.name + "×" + r.count + tag;
+  }).join("  ");
+}
+
+function earlyWaveBonus(remaining, prepDuration, maxBonus) {
+  if (!(maxBonus > 0) || remaining <= 0.05) return 0;
+  const t = Math.min(1, remaining / Math.max(prepDuration, 0.01));
+  return Math.max(1, Math.round(maxBonus * t));
+}
+
+function repairGoldCost(hp, maxHp, goldCost) {
+  if (!(maxHp > 0) || hp >= maxHp) return 0;
+  const missing = maxHp - Math.max(0, hp);
+  return Math.max(1, Math.ceil(goldCost * 0.5 * missing / maxHp));
+}
+
+function emptyRunStats() {
+  return {
+    kills: 0,
+    heroDamageTaken: 0,
+    baseDamageTaken: 0,
+    goldFromDrops: 0,
+    goldFromWaves: 0,
+    earlyBonusGold: 0,
+    wavesCleared: 0,
+    barricadesLost: 0,
+    repairs: 0
+  };
+}
+
+function formatRunSummary(stats, phase) {
+  const s = stats || emptyRunStats();
+  const win = phase === MatchPhase.Victory;
+  return {
+    win,
+    title: win ? "胜利" : "基地失守",
+    lines: [
+      "守住波次 " + s.wavesCleared,
+      "击倒 " + s.kills,
+      "基地受伤 " + s.baseDamageTaken,
+      "鸽子受伤 " + s.heroDamageTaken,
+      "提前开波奖励 " + s.earlyBonusGold + " 金",
+      "拾取 " + s.goldFromDrops + " 金",
+      "路障被毁 " + s.barricadesLost,
+      "修理 " + s.repairs + " 次"
+    ]
+  };
+}
+
+function spawn(kind, count, interval) { return { kind, count, interval }; }
+function wave(index, ...spawns) { return { index, spawns }; }
+
+function createDefaultConfig() {
+  return {
+    gridWidth: 24,
+    gridHeight: 24,
+    cellSize: 2,
+    origin: vec3(-24, 0, -24),
+    baseMinX: 10, baseMinY: 1, baseMaxX: 13, baseMaxY: 4,
+    baseMaxHp: 100,
+    entranceX: [3, 12, 20],
+    entranceY: [22, 22, 22],
+    barricadeCap: 16,
+    startingGold: 50,
+    startingMaterials: 4,
+    prepDuration: 35,
+    globalSpawns: false,
+    deferBase: false,
+    baseWidth: 4,
+    baseHeight: 4,
+    spawnSafeRadius: 6,
+    spawnTelegraph: 0,
+    shopRange: 5,
+    pickupRange: 1.6,
+    heroMaxHp: 50,
+    heroSpeed: 8,
+    heroRadius: 0.45,
+    attackRange: 2.6,
+    attackCooldown: 0.4,
+    attackDamage: 8,
+    skillRange: 3.2,
+    skillCooldown: 5,
+    skillDamage: 16,
+    skillKnockback: 3,
+    respawnDelay: 3,
+    placePenaltyAfterRespawn: 3,
+    heroContactDamageInterval: 0.7,
+    heroContactDamage: 6,
+    localPlayerId: 1,
+    waveHpGrowth: 0.06,
+    waveDamageGrowth: 0.04,
+    barricadeTypes: [
+      { id: 1, name: "标准路障", maxHp: 40, goldCost: 20, materialCost: 2, cellLength: 1 },
+      { id: 2, name: "加固路障", maxHp: 80, goldCost: 40, materialCost: 4, cellLength: 1 },
+      { id: 3, name: "长路障", maxHp: 50, goldCost: 30, materialCost: 3, cellLength: 2 }
+    ],
+    enemyTypes: [
+      { kind: EnemyKind.Walker, name: "盾剑士", maxHp: 30, speed: 3.0, baseDamage: 6, barricadeDamage: 0, attackInterval: 0.8, goldDrop: 2, materialDrop: 0, ignoreBarricades: false, smashBarricades: false },
+      { kind: EnemyKind.Archer, name: "弓箭手", maxHp: 22, speed: 4.0, baseDamage: 5, barricadeDamage: 0, attackInterval: 0.8, goldDrop: 2, materialDrop: 0, ignoreBarricades: false, smashBarricades: false },
+      { kind: EnemyKind.Smasher, name: "处决者", maxHp: 96, speed: 2.0, baseDamage: 12, barricadeDamage: 16, attackInterval: 0.9, goldDrop: 4, materialDrop: 1, ignoreBarricades: true, smashBarricades: true },
+      { kind: EnemyKind.Flyer, name: "骨龙", maxHp: 70, speed: 4.4, baseDamage: 10, barricadeDamage: 0, attackInterval: 0.8, goldDrop: 3, materialDrop: 1, ignoreBarricades: true, smashBarricades: false }
+    ],
+    waves: [
+      wave(1, spawn(EnemyKind.Walker, 6, 0.7)),
+      wave(2, spawn(EnemyKind.Walker, 2, 0.7), spawn(EnemyKind.Archer, 8, 0.4)),
+      wave(3, spawn(EnemyKind.Walker, 4, 0.55), spawn(EnemyKind.Archer, 2, 0.5), spawn(EnemyKind.Smasher, 1, 1.2)),
+      wave(4, spawn(EnemyKind.Walker, 4, 0.5), spawn(EnemyKind.Smasher, 2, 1.1)),
+      wave(5, spawn(EnemyKind.Walker, 6, 0.5), spawn(EnemyKind.Archer, 4, 0.45), spawn(EnemyKind.Smasher, 1, 1.0)),
+      wave(6, spawn(EnemyKind.Walker, 6, 0.45), spawn(EnemyKind.Archer, 4, 0.45), spawn(EnemyKind.Flyer, 2, 0.8)),
+      wave(7, spawn(EnemyKind.Walker, 6, 0.45), spawn(EnemyKind.Archer, 4, 0.4), spawn(EnemyKind.Smasher, 2, 0.9), spawn(EnemyKind.Flyer, 2, 0.8)),
+      wave(8, spawn(EnemyKind.Walker, 6, 0.4), spawn(EnemyKind.Archer, 2, 0.4), spawn(EnemyKind.Smasher, 3, 0.85)),
+      wave(9, spawn(EnemyKind.Walker, 6, 0.4), spawn(EnemyKind.Archer, 4, 0.4), spawn(EnemyKind.Smasher, 2, 0.8), spawn(EnemyKind.Flyer, 3, 0.7)),
+      wave(10, spawn(EnemyKind.Walker, 8, 0.35), spawn(EnemyKind.Archer, 4, 0.35), spawn(EnemyKind.Smasher, 3, 0.7), spawn(EnemyKind.Flyer, 3, 0.6))
+    ],
+    waveClearGold: [4, 4, 5, 5, 5, 5, 5, 6, 6, 0],
+    earlyWaveBonusMax: 0,
+    maxPlayers: 3
+  };
+}
+
+class FlavorBuffer {
+  constructor() {
+    this.enabled = true;
+    this.triggerOnGoldPickup = true;
+    this.triggerOnMaterialPickup = true;
+    this.triggerOnEnemyDowned = true;
+    this.mergeWindow = 0.35;
+    this.displayDuration = 1.1;
+    this.isVisible = false;
+    this.visibleRemaining = 0;
+    this.text = "鸽了";
+    this._mergeRemaining = 0;
+  }
+  tick(dt) {
+    if (this._mergeRemaining > 0) {
+      this._mergeRemaining -= dt;
+      if (this._mergeRemaining < 0) this._mergeRemaining = 0;
+    }
+    if (this.visibleRemaining > 0) {
+      this.visibleRemaining -= dt;
+      if (this.visibleRemaining <= 0) {
+        this.visibleRemaining = 0;
+        this.isVisible = false;
+      }
+    }
+  }
+  notifyGoldPicked() { if (this.enabled && this.triggerOnGoldPickup) this._show(); }
+  notifyMaterialPicked() { if (this.enabled && this.triggerOnMaterialPickup) this._show(); }
+  notifyEnemyDowned() { if (this.enabled && this.triggerOnEnemyDowned) this._show(); }
+  _show() {
+    if (this._mergeRemaining > 0 && this.isVisible) {
+      this.visibleRemaining = this.displayDuration;
+      return;
+    }
+    this.isVisible = true;
+    this.visibleRemaining = this.displayDuration;
+    this._mergeRemaining = this.mergeWindow;
+    this.text = "鸽了";
+  }
+}
+
+class GridMap {
+  constructor(width, height, cellSize, origin) {
+    this.width = width;
+    this.height = height;
+    this.cellSize = cellSize;
+    this.origin = origin;
+    const n = width * height;
+    this._walkable = new Array(n).fill(true);
+    this._block = new Array(n).fill(CellBlockKind.None);
+    this._barricadeId = new Array(n).fill(0);
+  }
+  inBounds(x, y) { return x >= 0 && y >= 0 && x < this.width && y < this.height; }
+  index(x, y) { return y * this.width + x; }
+  isWalkableGround(x, y) {
+    if (!this.inBounds(x, y)) return false;
+    const i = this.index(x, y);
+    if (!this._walkable[i]) return false;
+    const b = this._block[i];
+    return b !== CellBlockKind.Barricade && b !== CellBlockKind.Solid;
+  }
+  isWalkableIgnoringBarricades(x, y) {
+    if (!this.inBounds(x, y)) return false;
+    const i = this.index(x, y);
+    if (!this._walkable[i]) return false;
+    return this._block[i] !== CellBlockKind.Solid;
+  }
+  getBlock(x, y) { return this.inBounds(x, y) ? this._block[this.index(x, y)] : CellBlockKind.Solid; }
+  getBarricadeId(x, y) { return this.inBounds(x, y) ? this._barricadeId[this.index(x, y)] : 0; }
+  setSolid(x, y, solid) {
+    if (!this.inBounds(x, y)) return;
+    const i = this.index(x, y);
+    if (solid) {
+      this._walkable[i] = false;
+      this._block[i] = CellBlockKind.Solid;
+      this._barricadeId[i] = 0;
+    } else if (this._block[i] === CellBlockKind.Solid) {
+      this._walkable[i] = true;
+      this._block[i] = CellBlockKind.None;
+    }
+  }
+  markBase(x, y) {
+    if (!this.inBounds(x, y)) return;
+    const i = this.index(x, y);
+    this._walkable[i] = true;
+    this._block[i] = CellBlockKind.Base;
+    this._barricadeId[i] = 0;
+  }
+  markEntrance(x, y) {
+    if (!this.inBounds(x, y)) return;
+    const i = this.index(x, y);
+    this._walkable[i] = true;
+    this._block[i] = CellBlockKind.Entrance;
+    this._barricadeId[i] = 0;
+  }
+  tryPlaceBarricade(x, y, barricadeId) {
+    if (!this.inBounds(x, y)) return false;
+    const i = this.index(x, y);
+    if (this._block[i] !== CellBlockKind.None) return false;
+    this._block[i] = CellBlockKind.Barricade;
+    this._barricadeId[i] = barricadeId;
+    return true;
+  }
+  clearBarricade(x, y) {
+    if (!this.inBounds(x, y)) return;
+    const i = this.index(x, y);
+    if (this._block[i] !== CellBlockKind.Barricade) return;
+    this._block[i] = CellBlockKind.None;
+    this._barricadeId[i] = 0;
+  }
+  cellCenter(x, y) {
+    const s = this.cellSize;
+    return vec3(this.origin.x + (x + 0.5) * s, this.origin.y, this.origin.z + (y + 0.5) * s);
+  }
+  worldToCell(world) {
+    const s = this.cellSize;
+    const x = Math.floor((world.x - this.origin.x) / s);
+    const y = Math.floor((world.z - this.origin.z) / s);
+    return { ok: this.inBounds(x, y), x, y };
+  }
+  canBuildOn(x, y) {
+    if (!this.inBounds(x, y)) return false;
+    const i = this.index(x, y);
+    return this._block[i] === CellBlockKind.None && this._walkable[i];
+  }
+}
+
+class Pathfinder {
+  constructor(maxCells) {
+    this._came = new Int32Array(maxCells);
+    this._g = new Int32Array(maxCells);
+    this._f = new Int32Array(maxCells);
+    this._closedStamp = new Int32Array(maxCells);
+    this._openStamp = new Int32Array(maxCells);
+    this._stamp = 1;
+    this._heap = [];
+  }
+  hasPath(map, sx, sy, tx, ty, ignoreBarricades) {
+    return this.tryFindPath(map, sx, sy, tx, ty, ignoreBarricades, null);
+  }
+  tryFindPath(map, sx, sy, tx, ty, ignoreBarricades, pathCells) {
+    if (pathCells) pathCells.length = 0;
+    if (!map.inBounds(sx, sy) || !map.inBounds(tx, ty)) return false;
+    const walk = (x, y) => ignoreBarricades ? map.isWalkableIgnoringBarricades(x, y) : map.isWalkableGround(x, y);
+    if (!walk(sx, sy) || !walk(tx, ty)) return false;
+    const w = map.width;
+    const start = map.index(sx, sy);
+    const goal = map.index(tx, ty);
+    if (start === goal) {
+      if (pathCells) pathCells.push(start);
+      return true;
+    }
+    this._stamp++;
+    if (this._stamp === 2147483647) {
+      this._closedStamp.fill(0);
+      this._openStamp.fill(0);
+      this._stamp = 1;
+    }
+    this._heap.length = 0;
+    this._g[start] = 0;
+    this._f[start] = Math.abs(sx - tx) + Math.abs(sy - ty);
+    this._came[start] = -1;
+    this._heapPush(start);
+    this._openStamp[start] = this._stamp;
+    const dx = [1, -1, 0, 0];
+    const dy = [0, 0, 1, -1];
+    while (this._heap.length > 0) {
+      const cur = this._heapPop();
+      if (this._closedStamp[cur] === this._stamp) continue;
+      this._closedStamp[cur] = this._stamp;
+      if (cur === goal) {
+        if (pathCells) this._reconstruct(pathCells, goal);
+        return true;
+      }
+      const cx = cur % w;
+      const cy = (cur / w) | 0;
+      for (let k = 0; k < 4; k++) {
+        const nx = cx + dx[k];
+        const ny = cy + dy[k];
+        if (!walk(nx, ny)) continue;
+        const ni = map.index(nx, ny);
+        if (this._closedStamp[ni] === this._stamp) continue;
+        const ng = this._g[cur] + 1;
+        if (this._openStamp[ni] !== this._stamp || ng < this._g[ni]) {
+          this._g[ni] = ng;
+          this._f[ni] = ng + Math.abs(nx - tx) + Math.abs(ny - ty);
+          this._came[ni] = cur;
+          this._openStamp[ni] = this._stamp;
+          this._heapPush(ni);
+        }
+      }
+    }
+    return false;
+  }
+  _reconstruct(path, goal) {
+    const tmp = [];
+    let cur = goal;
+    while (cur !== -1) {
+      tmp.push(cur);
+      cur = this._came[cur];
+    }
+    for (let i = tmp.length - 1; i >= 0; i--) path.push(tmp[i]);
+  }
+  _heapPush(i) {
+    const heap = this._heap;
+    heap.push(i);
+    let c = heap.length - 1;
+    while (c > 0) {
+      const p = (c - 1) >> 1;
+      if (this._f[heap[p]] <= this._f[heap[c]]) break;
+      const t = heap[p]; heap[p] = heap[c]; heap[c] = t;
+      c = p;
+    }
+  }
+  _heapPop() {
+    const heap = this._heap;
+    const root = heap[0];
+    const last = heap.pop();
+    if (heap.length === 0) return root;
+    heap[0] = last;
+    let i = 0;
+    while (true) {
+      const l = i * 2 + 1;
+      const r = l + 1;
+      let s = i;
+      if (l < heap.length && this._f[heap[l]] < this._f[heap[s]]) s = l;
+      if (r < heap.length && this._f[heap[r]] < this._f[heap[s]]) s = r;
+      if (s === i) break;
+      const t = heap[i]; heap[i] = heap[s]; heap[s] = t;
+      i = s;
+    }
+    return root;
+  }
+}
+
+function emptyIntent() {
+  return {
+    moveX: 0, moveZ: 0, yaw: 0,
+    attack: false, skill: false,
+    place: false, placeTypeId: 0, placeCellX: 0, placeCellY: 0, placeAxisX: 1, placeAxisY: 0,
+    buy: false, craft: false, shopTypeId: 1,
+    startWaveEarly: false, recall: false, recallBarricadeId: 0,
+    repair: false, repairBarricadeId: 0,
+    placeBase: false, placeBaseMinX: 0, placeBaseMinY: 0
+  };
+}
+
+const MAX_PLAYERS = 3;
+
+function createHeroState(playerId, config, position) {
+  return {
+    playerId,
+    position: vec3(position.x, position.y, position.z),
+    yaw: 0,
+    hp: config.heroMaxHp,
+    maxHp: config.heroMaxHp,
+    gold: config.startingGold,
+    materials: config.startingMaterials,
+    stock: [0, 0, 0, 0, 0, 0, 0, 0],
+    attackCd: 0,
+    skillCd: 0,
+    respawnTimer: 0,
+    placePenaltyTimer: 0,
+    contactTimer: 0,
+    alive: true
+  };
+}
+
+/** 把单意图、意图数组或 {intents:{id:intent}} 统一成 playerId -> intent。 */
+function normalizeIntents(input, defaultPlayerId = 1) {
+  if (!input) return {};
+  if (Array.isArray(input)) {
+    const out = {};
+    for (const it of input) {
+      if (!it) continue;
+      out[it.playerId || defaultPlayerId] = it;
+    }
+    return out;
+  }
+  if (input.intents && typeof input.intents === "object" && !("moveX" in input)) return input.intents;
+  const id = input.playerId || defaultPlayerId;
+  return { [id]: input };
+}
+
+class MatchSimulation {
+  constructor(config, pathfinder) {
+    this.config = config;
+    this.pathfinder = pathfinder;
+    this.grid = new GridMap(config.gridWidth, config.gridHeight, config.cellSize, config.origin);
+    this.flavor = new FlavorBuffer();
+    this.phase = MatchPhase.Prep;
+    this.waveIndex = 0;
+    this.baseHp = config.baseMaxHp;
+    this.phaseTimer = config.prepDuration;
+    this.lastError = "";
+    this.placedBarricadeCount = 0;
+    this._barricades = [];
+    this._enemies = [];
+    this._drops = [];
+    this._spawnQueue = [];
+    this._spawnCooldown = 0;
+    this._nextBarricadeId = 1;
+    this._nextEnemyId = 1;
+    this._nextDropId = 1;
+    this._aliveEnemies = 0;
+    this._waveSpawnDone = false;
+    this._telegraphs = [];
+    this._spawnCells = [];
+    this.combatEvents = [];
+    this.lastEarlyBonus = 0;
+    this._previewDirty = true;
+    this._previewCache = [];
+    this.stats = emptyRunStats();
+    this.baseReady = !config.deferBase;
+    this._buildPlayableGrid();
+    if (this.baseReady) this._rebuildSpawnCells();
+    const center = this.baseReady
+      ? this.baseWorldCenter
+      : this.grid.cellCenter((config.gridWidth >> 1), (config.gridHeight >> 1));
+    this.hero = createHeroState(config.localPlayerId, config, vadd(center, vec3(0, 0, 2)));
+    this.heroes = [this.hero];
+  }
+  getHero(playerId) {
+    return this.heroes.find((h) => h.playerId === playerId) || null;
+  }
+  addPlayer(playerId) {
+    const existing = this.getHero(playerId);
+    if (existing) return existing;
+    const cap = this.config.maxPlayers || MAX_PLAYERS;
+    if (this.heroes.length >= cap) { this.lastError = "对局人数已满"; return null; }
+    const h = createHeroState(playerId, this.config, this._seatWorldPosition(this.heroes.length));
+    this.heroes.push(h);
+    return h;
+  }
+  shopAvailableFor(hero) {
+    return !!(hero && this.baseReady && hero.alive && this.inShopRange(hero.position));
+  }
+  _seatWorldPosition(index) {
+    const origin = this.baseReady
+      ? this.baseWorldCenter
+      : this.grid.cellCenter((this.config.gridWidth >> 1), (this.config.gridHeight >> 1));
+    if (index <= 0) return vadd(origin, vec3(0, 0, 2));
+    const ang = index * 2.1;
+    return vadd(origin, vec3(Math.sin(ang) * 2.2, 0, Math.cos(ang) * 2.2));
+  }
+  get barricades() { return this._barricades; }
+  get enemies() { return this._enemies; }
+  get drops() { return this._drops; }
+  get baseCenterX() { return (this.config.baseMinX + this.config.baseMaxX) >> 1; }
+  get baseCenterY() { return (this.config.baseMinY + this.config.baseMaxY) >> 1; }
+  get baseWorldCenter() { return this.grid.cellCenter(this.baseCenterX, this.baseCenterY); }
+  get shopAvailable() { return this.baseReady && this.hero.alive && this.inShopRange(this.hero.position); }
+  get telegraphs() { return this._telegraphs; }
+  get spawnCells() { return this._spawnCells; }
+
+  getBarricadeType(id) {
+    return this.config.barricadeTypes.find((t) => t.id === id) || null;
+  }
+  getEnemyType(kind) {
+    return this.config.enemyTypes.find((t) => t.kind === kind) || null;
+  }
+  inShopRange(pos) { return vdist(pos, this.baseWorldCenter) <= this.config.shopRange; }
+  tryGetCellUnder(world) { return this.grid.worldToCell(world); }
+
+  tick(dt, intent) {
+    if (dt < 0) dt = 0;
+    if (dt > 0.1) dt = 0.1;
+    this.flavor.tick(dt);
+    this.combatEvents.length = 0;
+    const intents = normalizeIntents(intent, this.config.localPlayerId);
+    if (!this.baseReady) {
+      for (const it of Object.values(intents)) {
+        if (it && it.placeBase) this.tryPlaceBase(it.placeBaseMinX, it.placeBaseMinY);
+      }
+      return;
+    }
+    if (this.phase === MatchPhase.Victory || this.phase === MatchPhase.Defeat) return;
+    this._applyEconomyIntents(intents);
+    for (const h of this.heroes) {
+      const it = intents[h.playerId] || emptyIntent();
+      this._tickHero(dt, it, h);
+    }
+    if (this.phase === MatchPhase.Prep) {
+      for (const [pid, it] of Object.entries(intents)) {
+        const id = Number(pid);
+        if (it.place) this.tryPlaceBarricade(id, it.placeTypeId, it.placeCellX, it.placeCellY, it.placeAxisX, it.placeAxisY);
+        if (it.recall) this.tryRecallBarricade(id, it.recallBarricadeId);
+        if (it.repair) this.tryRepairBarricade(id, it.repairBarricadeId);
+      }
+      this.phaseTimer -= dt;
+      const wantEarly = Object.values(intents).some((it) => it && it.startWaveEarly);
+      const early = !!(wantEarly && this.phaseTimer > 0.05);
+      if (early || this.phaseTimer <= 0) this._beginCombat(early);
+      return;
+    }
+    if (this.phase === MatchPhase.Combat) {
+      for (const [pid, it] of Object.entries(intents)) {
+        if (!it || !it.place) continue;
+        const h = this.getHero(Number(pid));
+        if (h && h.placePenaltyTimer <= 0) {
+          this.tryPlaceBarricade(h.playerId, it.placeTypeId, it.placeCellX, it.placeCellY, it.placeAxisX, it.placeAxisY);
+        }
+      }
+      this._tickSpawns(dt);
+      this._tickEnemies(dt);
+      this._tryAutoPickup();
+      if (this.baseHp <= 0) {
+        this.baseHp = 0;
+        this.phase = MatchPhase.Defeat;
+        return;
+      }
+      if (this._waveSpawnDone && this._aliveEnemies <= 0) this._completeWave();
+    }
+  }
+
+  tryBuy(playerId, typeId) {
+    this.lastError = "";
+    const hero = this.getHero(playerId);
+    if (!hero || !hero.alive) { this.lastError = "无法购买"; return false; }
+    if (!this.shopAvailableFor(hero)) { this.lastError = "请回到基地商店"; return false; }
+    const def = this.getBarricadeType(typeId);
+    if (!def) { this.lastError = "未知路障"; return false; }
+    if (hero.gold < def.goldCost) { this.lastError = "金币不足"; return false; }
+    hero.gold -= def.goldCost;
+    hero.stock[typeId] += 1;
+    return true;
+  }
+  tryCraft(playerId, typeId) {
+    this.lastError = "";
+    const hero = this.getHero(playerId);
+    if (!hero || !hero.alive) { this.lastError = "无法合成"; return false; }
+    if (!this.shopAvailableFor(hero)) { this.lastError = "请回到基地合成"; return false; }
+    const def = this.getBarricadeType(typeId);
+    if (!def) { this.lastError = "未知路障"; return false; }
+    if (hero.materials < def.materialCost) { this.lastError = "材料不足"; return false; }
+    hero.materials -= def.materialCost;
+    hero.stock[typeId] += 1;
+    return true;
+  }
+  tryPlaceBarricade(playerId, typeId, cellX, cellY, axisX, axisY) {
+    this.lastError = "";
+    const hero = this.getHero(playerId);
+    if (!hero || !hero.alive) { this.lastError = "无法放置"; return false; }
+    if (hero.placePenaltyTimer > 0) { this.lastError = "重生后稍后再放置"; return false; }
+    const def = this.getBarricadeType(typeId);
+    if (!def) { this.lastError = "未知路障"; return false; }
+    if (hero.stock[typeId] <= 0) { this.lastError = "库存不足，请先购买或合成"; return false; }
+    if (axisX === 0 && axisY === 0) { axisX = 1; axisY = 0; }
+    const length = def.cellLength < 1 ? 1 : def.cellLength;
+    if (this.placedBarricadeCount + length > this.config.barricadeCap) {
+      this.lastError = "路障已达上限";
+      return false;
+    }
+    const cells = [];
+    for (let i = 0; i < length; i++) {
+      const x = cellX + axisX * i;
+      const y = cellY + axisY * i;
+      if (!this.grid.canBuildOn(x, y)) {
+        this.lastError = "这里不能放置";
+        return false;
+      }
+      cells.push({ x, y });
+    }
+    for (const c of cells) {
+      if (!this.grid.tryPlaceBarricade(c.x, c.y, -1)) {
+        for (const u of cells) this.grid.clearBarricade(u.x, u.y);
+        this.lastError = "这里不能放置";
+        return false;
+      }
+    }
+    if (!this._allEntrancesHaveGroundPath()) {
+      for (const c of cells) this.grid.clearBarricade(c.x, c.y);
+      this.lastError = "不能封死通往基地的路";
+      return false;
+    }
+    for (const c of cells) this.grid.clearBarricade(c.x, c.y);
+    const id = this._nextBarricadeId++;
+    const b = {
+      id, typeId, ownerId: playerId,
+      cellX, cellY, length, axisX, axisY,
+      hp: def.maxHp, maxHp: def.maxHp, alive: true
+    };
+    for (const c of cells) this.grid.tryPlaceBarricade(c.x, c.y, id);
+    this._barricades.push(b);
+    this.placedBarricadeCount += length;
+    hero.stock[typeId] -= 1;
+    this._recalculateAllPaths();
+    this._invalidatePathPreview();
+    return true;
+  }
+  tryRecallBarricade(playerId, barricadeId) {
+    this.lastError = "";
+    if (this.phase !== MatchPhase.Prep) { this.lastError = "战斗中不能收回"; return false; }
+    const found = this._barricades.find((b) => b.alive && b.id === barricadeId) || null;
+    if (!found) { this.lastError = "找不到路障"; return false; }
+    if (found.ownerId !== playerId) { this.lastError = "不能收回别人的路障"; return false; }
+    const def = this.getBarricadeType(found.typeId);
+    const hero = this.getHero(playerId);
+    this._removeBarricade(found);
+    if (def && hero) {
+      hero.gold += (def.goldCost / 2) | 0;
+      hero.materials += (def.materialCost / 2) | 0;
+    }
+    this._recalculateAllPaths();
+    this._invalidatePathPreview();
+    return true;
+  }
+  tryRepairBarricade(playerId, barricadeId) {
+    this.lastError = "";
+    if (this.phase !== MatchPhase.Prep) { this.lastError = "战斗中不能修理"; return false; }
+    const hero = this.getHero(playerId);
+    if (!hero || !hero.alive) { this.lastError = "无法修理"; return false; }
+    const found = this._barricades.find((b) => b.alive && b.id === barricadeId) || null;
+    if (!found) { this.lastError = "请先点选要修理的路障"; return false; }
+    if (found.ownerId !== playerId) { this.lastError = "不能修理别人的路障"; return false; }
+    if (found.hp >= found.maxHp) { this.lastError = "这道路障完好，不用修理"; return false; }
+    const def = this.getBarricadeType(found.typeId);
+    const cost = repairGoldCost(found.hp, found.maxHp, def ? def.goldCost : 20);
+    if (hero.gold < cost) { this.lastError = "金币不足，修理需要 " + cost + " 金"; return false; }
+    hero.gold -= cost;
+    found.hp = found.maxHp;
+    this.stats.repairs += 1;
+    return true;
+  }
+  nextWavePreview() {
+    return describeWaveComposition(this.config, this.waveIndex);
+  }
+  previewEarlyBonus() {
+    if (this.phase !== MatchPhase.Prep || !this.baseReady) return 0;
+    return earlyWaveBonus(this.phaseTimer, this.config.prepDuration, this.config.earlyWaveBonusMax || 0);
+  }
+  getApproachPaths() {
+    if (!this.baseReady) return [];
+    if (!this._previewDirty && this._previewCache) return this._previewCache;
+    this._previewCache = this._computeApproachPaths();
+    this._previewDirty = false;
+    return this._previewCache;
+  }
+  _invalidatePathPreview() { this._previewDirty = true; }
+  _computeApproachPaths() {
+    const w = this.grid.width;
+    const tx = this.baseCenterX, ty = this.baseCenterY;
+    const rows = this.nextWavePreview();
+    const needFly = rows.some((r) => r.role === "飞行");
+    let sources;
+    if (this.config.globalSpawns && this._spawnCells.length) {
+      sources = this._spreadSpawnCells(6);
+    } else {
+      sources = [];
+      for (let i = 0; i < this.config.entranceX.length; i++) {
+        sources.push({ x: this.config.entranceX[i], y: this.config.entranceY[i] });
+      }
+    }
+    const out = [];
+    const toCells = (path) => path.map((i) => ({ x: i % w, y: (i / w) | 0 }));
+    for (const s of sources) {
+      const path = [];
+      if (this.pathfinder.tryFindPath(this.grid, s.x, s.y, tx, ty, false, path) && path.length) {
+        out.push({ flying: false, cells: toCells(path), length: path.length });
+      }
+    }
+    if (needFly) {
+      const flySources = this.config.globalSpawns && this._spawnCells.length
+        ? this._spreadSpawnCells(3)
+        : sources.slice(0, 2);
+      for (const s of flySources) {
+        const path = [];
+        if (this.pathfinder.tryFindPath(this.grid, s.x, s.y, tx, ty, true, path) && path.length) {
+          out.push({ flying: true, cells: toCells(path), length: path.length });
+        }
+      }
+    }
+    return out;
+  }
+  forceBeginWave(waveIndexZeroBased) {
+    if (waveIndexZeroBased < 0 || waveIndexZeroBased >= this.config.waves.length) {
+      throw new RangeError("waveIndexZeroBased");
+    }
+    this.waveIndex = waveIndexZeroBased;
+    this._beginCombat();
+  }
+  debugSpawnEnemy(kind, entrance) {
+    if (this.phase === MatchPhase.Prep) this.phase = MatchPhase.Combat;
+    this._spawnEnemy(kind, entrance);
+    return this._nextEnemyId - 1;
+  }
+
+  _applyEconomyIntents(intents) {
+    for (const [pid, it] of Object.entries(intents || {})) {
+      if (!it) continue;
+      const id = Number(pid);
+      if (it.buy) this.tryBuy(id, it.shopTypeId);
+      if (it.craft) this.tryCraft(id, it.shopTypeId);
+    }
+  }
+  _tickHero(dt, intent, hero = this.hero) {
+    if (!hero) return;
+    const cfg = this.config;
+    if (!hero.alive) {
+      hero.respawnTimer -= dt;
+      if (hero.respawnTimer <= 0) {
+        hero.alive = true;
+        hero.hp = hero.maxHp;
+        hero.position = this._seatWorldPosition(Math.max(0, this.heroes.indexOf(hero)));
+        hero.placePenaltyTimer = cfg.placePenaltyAfterRespawn;
+      }
+      return;
+    }
+    if (hero.placePenaltyTimer > 0) {
+      hero.placePenaltyTimer -= dt;
+      if (hero.placePenaltyTimer < 0) hero.placePenaltyTimer = 0;
+    }
+    if (hero.attackCd > 0) hero.attackCd -= dt;
+    if (hero.skillCd > 0) hero.skillCd -= dt;
+    if (hero.contactTimer > 0) hero.contactTimer -= dt;
+    hero.yaw = intent.yaw;
+    let mx = intent.moveX, mz = intent.moveZ;
+    const mag = Math.sqrt(mx * mx + mz * mz);
+    if (mag > 1) { mx /= mag; mz /= mag; }
+    if (mag > 0.01) {
+      const dest = vadd(hero.position, vscale(vec3(mx, 0, mz), cfg.heroSpeed * dt));
+      if (this._canHeroStand(dest)) hero.position = dest;
+      else {
+        const onlyX = vec3(dest.x, hero.position.y, hero.position.z);
+        const onlyZ = vec3(hero.position.x, hero.position.y, dest.z);
+        if (this._canHeroStand(onlyX)) hero.position = onlyX;
+        else if (this._canHeroStand(onlyZ)) hero.position = onlyZ;
+      }
+    }
+    if (intent.skill && hero.skillCd <= 0) this._doSkill(hero);
+    else if (intent.attack && hero.attackCd <= 0) this._doAttack(hero);
+    if (hero.contactTimer <= 0) {
+      for (const e of this._enemies) {
+        if (!e.alive) continue;
+        if (vdist(e.position, hero.position) <= cfg.heroRadius + 0.55) {
+          this._damageHero(hero, cfg.heroContactDamage);
+          hero.contactTimer = cfg.heroContactDamageInterval;
+          break;
+        }
+      }
+    }
+  }
+  _canHeroStand(pos) {
+    const c = this.grid.worldToCell(pos);
+    if (!c.ok) return false;
+    const block = this.grid.getBlock(c.x, c.y);
+    return block !== CellBlockKind.Solid && block !== CellBlockKind.Barricade;
+  }
+  _doAttack(hero = this.hero) {
+    hero.attackCd = this.config.attackCooldown;
+    const target = this._findEnemyInRange(hero, this.config.attackRange);
+    if (!target) return;
+    this._applyDamageToEnemy(target, this.config.attackDamage);
+  }
+  _doSkill(hero = this.hero) {
+    hero.skillCd = this.config.skillCooldown;
+    const target = this._findEnemyInRange(hero, this.config.skillRange);
+    if (!target) return;
+    this._applyDamageToEnemy(target, this.config.skillDamage);
+    const dir = vsub(target.position, hero.position);
+    dir.y = 0;
+    const n = vnorm(dir);
+    const pushed = vadd(target.position, vscale(n, this.config.skillKnockback));
+    const c = this.grid.worldToCell(pushed);
+    if (c.ok && (target.ignoreBarricades ? this.grid.isWalkableIgnoringBarricades(c.x, c.y) : this.grid.isWalkableGround(c.x, c.y))) {
+      target.position = vec3(pushed.x, target.position.y, pushed.z);
+    }
+  }
+  _findEnemyInRange(hero, range) {
+    let best = null;
+    let bestDot = -999;
+    const fx = Math.sin(hero.yaw);
+    const fz = Math.cos(hero.yaw);
+    for (const e of this._enemies) {
+      if (!e.alive) continue;
+      const d = vdist(e.position, hero.position);
+      if (d > range) continue;
+      const dir = vsub(e.position, hero.position);
+      const dot = dir.x * fx + dir.z * fz;
+      if (!best || dot > bestDot || (Math.abs(dot - bestDot) < 0.01 && d < vdist(best.position, hero.position))) {
+        best = e;
+        bestDot = dot;
+      }
+    }
+    return best;
+  }
+  _applyDamageToEnemy(e, damage) {
+    if (!e.alive || damage <= 0) return;
+    e.hp -= damage;
+    this.combatEvents.push({ kind: "enemy", amount: damage, x: e.position.x, z: e.position.z, kill: e.hp <= 0 });
+    if (e.hp <= 0) {
+      e.hp = 0;
+      e.alive = false;
+      this._aliveEnemies--;
+      this.stats.kills += 1;
+      this.flavor.notifyEnemyDowned();
+      this._spawnDrop(e);
+    }
+  }
+  _damageHero(hero, amount) {
+    if (!hero || !hero.alive || amount <= 0) return;
+    hero.hp -= amount;
+    this.stats.heroDamageTaken += amount;
+    this.combatEvents.push({ kind: "hero", amount, x: hero.position.x, z: hero.position.z, playerId: hero.playerId });
+    if (hero.hp <= 0) {
+      hero.hp = 0;
+      hero.alive = false;
+      hero.respawnTimer = this.config.respawnDelay;
+    }
+  }
+  _spawnDrop(e) {
+    if (e.goldDrop <= 0 && e.materialDrop <= 0) return;
+    this._drops.push({
+      id: this._nextDropId++,
+      position: vec3(e.position.x, e.position.y, e.position.z),
+      gold: e.goldDrop,
+      materials: e.materialDrop,
+      alive: true
+    });
+  }
+  _tryAutoPickup() {
+    for (const d of this._drops) {
+      if (!d.alive) continue;
+      let best = null, bestD = this.config.pickupRange;
+      for (const h of this.heroes) {
+        if (!h.alive) continue;
+        const dist = vdist(d.position, h.position);
+        if (dist <= bestD) {
+          if (!best || dist < bestD || (dist === bestD && h.playerId < best.playerId)) {
+            best = h;
+            bestD = dist;
+          }
+        }
+      }
+      if (!best) continue;
+      d.alive = false;
+      if (d.gold > 0) {
+        best.gold += d.gold;
+        this.stats.goldFromDrops += d.gold;
+        this.combatEvents.push({ kind: "gold", amount: d.gold, x: d.position.x, z: d.position.z, playerId: best.playerId });
+        this.flavor.notifyGoldPicked();
+      }
+      if (d.materials > 0) {
+        best.materials += d.materials;
+        this.combatEvents.push({ kind: "mat", amount: d.materials, x: d.position.x, z: d.position.z, playerId: best.playerId });
+        this.flavor.notifyMaterialPicked();
+      }
+    }
+  }
+  _beginCombat(early = false) {
+    if (!this.baseReady) return;
+    this.lastEarlyBonus = 0;
+    if (early) {
+      const bonus = earlyWaveBonus(this.phaseTimer, this.config.prepDuration, this.config.earlyWaveBonusMax || 0);
+      if (bonus > 0) {
+        for (const h of this.heroes) h.gold += bonus;
+        this.stats.earlyBonusGold += bonus;
+        this.lastEarlyBonus = bonus;
+      }
+    }
+    this.phase = MatchPhase.Combat;
+    this.phaseTimer = 0;
+    this._spawnQueue.length = 0;
+    this._telegraphs.length = 0;
+    this._spawnCooldown = 0.3;
+    this._waveSpawnDone = false;
+    const wave = this.config.waves[this.waveIndex];
+    const jobs = [];
+    for (let s = 0; s < wave.spawns.length; s++) {
+      const sp = wave.spawns[s];
+      for (let n = 0; n < sp.count; n++) jobs.push(sp.kind);
+    }
+    const spots = this._spreadSpawnCells(jobs.length);
+    for (let i = 0; i < jobs.length; i++) {
+      const spot = spots[i] || this._fallbackSpawnCell();
+      const entrance = this.config.entranceX.length ? (i % this.config.entranceX.length) : 0;
+      this._spawnQueue.push({
+        kind: jobs[i],
+        entrance,
+        x: spot ? spot.x : (this.config.entranceX[entrance] || 1),
+        y: spot ? spot.y : (this.config.entranceY[entrance] || 1)
+      });
+    }
+  }
+  _tickSpawns(dt) {
+    for (let i = this._telegraphs.length - 1; i >= 0; i--) {
+      const tg = this._telegraphs[i];
+      tg.remaining -= dt;
+      if (tg.remaining <= 0) {
+        this._spawnEnemyAt(tg.kind, tg.x, tg.y, tg.entrance || 0);
+        this._telegraphs.splice(i, 1);
+      }
+    }
+    if (this._spawnQueue.length === 0 && this._telegraphs.length === 0) {
+      this._waveSpawnDone = true;
+      return;
+    }
+    this._spawnCooldown -= dt;
+    if (this._spawnQueue.length === 0 || this._spawnCooldown > 0) return;
+    const pending = this._spawnQueue.shift();
+    const wait = this.config.spawnTelegraph || 0;
+    if (wait > 0) {
+      this._telegraphs.push({
+        kind: pending.kind,
+        x: pending.x,
+        y: pending.y,
+        entrance: pending.entrance,
+        remaining: wait,
+        duration: wait
+      });
+    } else {
+      this._spawnEnemyAt(pending.kind, pending.x, pending.y, pending.entrance);
+    }
+    this._spawnCooldown = this._intervalOf(pending.kind);
+  }
+  _intervalOf(kind) {
+    const wave = this.config.waves[this.waveIndex];
+    for (const s of wave.spawns) if (s.kind === kind) return s.interval;
+    return 0.5;
+  }
+  _spawnEnemy(kind, entrance) {
+    let ex, ey;
+    if (this.config.entranceX.length) {
+      ex = this.config.entranceX[entrance];
+      ey = this.config.entranceY[entrance];
+    } else {
+      const fb = this._fallbackSpawnCell();
+      ex = fb.x; ey = fb.y;
+    }
+    this._spawnEnemyAt(kind, ex, ey, entrance);
+  }
+  _spawnEnemyAt(kind, ex, ey, entrance = 0) {
+    const def = this.getEnemyType(kind);
+    if (!def) return;
+    const hp = scaleHp(def.maxHp, this.waveIndex, this.config.waveHpGrowth);
+    const dmg = scaleDamage(def.baseDamage, this.waveIndex, this.config.waveDamageGrowth);
+    const smash = scaleDamage(def.barricadeDamage, this.waveIndex, this.config.waveDamageGrowth);
+    const baseY = def.kind === EnemyKind.Flyer ? 1.4 : 0.6;
+    const pos0 = this.grid.cellCenter(ex, ey);
+    const e = {
+      id: this._nextEnemyId++,
+      kind,
+      position: vec3(pos0.x, baseY, pos0.z),
+      hp, maxHp: hp,
+      speed: def.speed,
+      baseDamage: Math.max(1, dmg),
+      barricadeDamage: smash,
+      attackInterval: def.attackInterval,
+      attackTimer: 0.2,
+      goldDrop: def.goldDrop,
+      materialDrop: def.materialDrop,
+      ignoreBarricades: def.ignoreBarricades,
+      smashBarricades: def.smashBarricades,
+      pathIndex: 0,
+      path: [],
+      targetBarricadeId: 0,
+      spawnEntrance: entrance,
+      spawnX: ex,
+      spawnY: ey,
+      alive: true,
+      baseY
+    };
+    this._assignPath(e);
+    this._enemies.push(e);
+    this._aliveEnemies++;
+  }
+  _tickEnemies(dt) {
+    const w = this.grid.width;
+    for (const e of this._enemies) {
+      if (!e.alive) continue;
+      if (e.attackTimer > 0) e.attackTimer -= dt;
+      if (e.smashBarricades && this._trySmash(e)) continue;
+      if (this._reachedBase(e)) {
+        const dmg = e.baseDamage;
+        this.baseHp -= dmg;
+        if (this.baseHp < 0) this.baseHp = 0;
+        this.stats.baseDamageTaken += dmg;
+        const bc = this.baseWorldCenter;
+        this.combatEvents.push({ kind: "base", amount: dmg, x: bc.x, z: bc.z });
+        e.alive = false;
+        this._aliveEnemies--;
+        continue;
+      }
+      if (e.path.length === 0 || e.pathIndex >= e.path.length) {
+        this._assignPath(e);
+        if (e.path.length === 0) {
+          if (e.smashBarricades) this._trySmashNearest(e);
+          continue;
+        }
+      }
+      const cell = e.path[Math.min(e.pathIndex, e.path.length - 1)];
+      const cx = cell % w;
+      const cy = (cell / w) | 0;
+      let target = this.grid.cellCenter(cx, cy);
+      target = vec3(target.x, e.baseY, target.z);
+      if (!e.ignoreBarricades && !e.smashBarricades) {
+        const bid = this.grid.getBarricadeId(cx, cy);
+        if (bid > 0) {
+          this._assignPath(e);
+          continue;
+        }
+      }
+      const delta = vec3(target.x - e.position.x, 0, target.z - e.position.z);
+      const dist = vmag(delta);
+      const step = e.speed * dt;
+      if (dist <= step + 0.05) {
+        e.position = target;
+        e.pathIndex++;
+      } else {
+        const n = vnorm(delta);
+        e.position = vec3(e.position.x + n.x * step, e.baseY, e.position.z + n.z * step);
+      }
+    }
+  }
+  _trySmash(e) {
+    const w = this.grid.width;
+    if (e.pathIndex < e.path.length) {
+      const cell = e.path[e.pathIndex];
+      const cx = cell % w;
+      const cy = (cell / w) | 0;
+      const bid = this.grid.getBarricadeId(cx, cy);
+      if (bid > 0) { this._attackBarricade(e, bid); return true; }
+    }
+    const c = this.grid.worldToCell(e.position);
+    if (c.ok) {
+      const bid = this.grid.getBarricadeId(c.x, c.y);
+      if (bid > 0) { this._attackBarricade(e, bid); return true; }
+    }
+    return false;
+  }
+  _trySmashNearest(e) {
+    let bestId = 0, best = 9999;
+    for (const b of this._barricades) {
+      if (!b.alive) continue;
+      const p = this.grid.cellCenter(b.cellX, b.cellY);
+      const d = vdist(p, e.position);
+      if (d < best) { best = d; bestId = b.id; }
+    }
+    if (bestId > 0) this._attackBarricade(e, bestId);
+  }
+  _attackBarricade(e, barricadeId) {
+    if (e.attackTimer > 0) return;
+    const b = this._findBarricade(barricadeId);
+    if (!b || !b.alive) return;
+    e.attackTimer = e.attackInterval;
+    const dmg = e.barricadeDamage;
+    if (dmg > 0) {
+      b.hp -= dmg;
+      const c = this.grid.cellCenter(b.cellX, b.cellY);
+      this.combatEvents.push({ kind: "barricade", amount: dmg, x: c.x, z: c.z });
+    }
+    if (b.hp <= 0) {
+      this.stats.barricadesLost += 1;
+      this._removeBarricade(b);
+      this._recalculateAllPaths();
+      this._invalidatePathPreview();
+    }
+  }
+  _findBarricade(id) { return this._barricades.find((b) => b.id === id) || null; }
+  _removeBarricade(b) {
+    if (!b.alive) return;
+    b.alive = false;
+    b.hp = 0;
+    for (let i = 0; i < b.length; i++) {
+      const x = b.cellX + b.axisX * i;
+      const y = b.cellY + b.axisY * i;
+      if (this.grid.getBarricadeId(x, y) === b.id) this.grid.clearBarricade(x, y);
+    }
+    this.placedBarricadeCount -= b.length;
+    if (this.placedBarricadeCount < 0) this.placedBarricadeCount = 0;
+  }
+  _reachedBase(e) {
+    const c = this.grid.worldToCell(e.position);
+    if (!c.ok) return false;
+    return this.grid.getBlock(c.x, c.y) === CellBlockKind.Base;
+  }
+  _assignPath(e) {
+    e.path.length = 0;
+    e.pathIndex = 0;
+    let sx, sy;
+    const c = this.grid.worldToCell(e.position);
+    if (!c.ok) {
+      if (e.spawnX != null) { sx = e.spawnX; sy = e.spawnY; }
+      else if (this.config.entranceX.length) {
+        sx = this.config.entranceX[e.spawnEntrance] || 1;
+        sy = this.config.entranceY[e.spawnEntrance] || 1;
+      } else {
+        const fb = this._fallbackSpawnCell();
+        sx = fb.x; sy = fb.y;
+      }
+    } else { sx = c.x; sy = c.y; }
+    const ignore = e.ignoreBarricades;
+    if (!this.pathfinder.tryFindPath(this.grid, sx, sy, this.baseCenterX, this.baseCenterY, ignore, e.path)) {
+      outer: for (let y = this.config.baseMinY; y <= this.config.baseMaxY; y++) {
+        for (let x = this.config.baseMinX; x <= this.config.baseMaxX; x++) {
+          if (this.pathfinder.tryFindPath(this.grid, sx, sy, x, y, ignore, e.path)) break outer;
+        }
+      }
+    }
+  }
+  _recalculateAllPaths() {
+    for (const e of this._enemies) if (e.alive) this._assignPath(e);
+  }
+  _allEntrancesHaveGroundPath() {
+    if (this.config.globalSpawns || !this.config.entranceX.length) {
+      return this._outsideCanReachBase();
+    }
+    for (let i = 0; i < this.config.entranceX.length; i++) {
+      if (!this.pathfinder.hasPath(this.grid, this.config.entranceX[i], this.config.entranceY[i], this.baseCenterX, this.baseCenterY, false)) {
+        return false;
+      }
+    }
+    return true;
+  }
+  _outsideCanReachBase() {
+    if (!this.baseReady) return false;
+    const g = this.grid;
+    const isBase = (x, y) => g.getBlock(x, y) === CellBlockKind.Base;
+    for (let x = 1; x < g.width - 1; x++) {
+      for (const y of [1, g.height - 2]) {
+        if (isBase(x, y) || this._chebyshevToBase(x, y) === 0) continue;
+        if (g.isWalkableGround(x, y) && this.pathfinder.hasPath(g, x, y, this.baseCenterX, this.baseCenterY, false)) return true;
+      }
+    }
+    for (let y = 1; y < g.height - 1; y++) {
+      for (const x of [1, g.width - 2]) {
+        if (isBase(x, y) || this._chebyshevToBase(x, y) === 0) continue;
+        if (g.isWalkableGround(x, y) && this.pathfinder.hasPath(g, x, y, this.baseCenterX, this.baseCenterY, false)) return true;
+      }
+    }
+    return false;
+  }
+  _completeWave() {
+    if (this.waveIndex >= 0 && this.waveIndex < this.config.waveClearGold.length) {
+      const g = this.config.waveClearGold[this.waveIndex];
+      for (const h of this.heroes) h.gold += g;
+      this.stats.goldFromWaves += g;
+    }
+    this.stats.wavesCleared += 1;
+    this.waveIndex++;
+    this._invalidatePathPreview();
+    if (this.waveIndex >= this.config.waves.length) {
+      this.phase = MatchPhase.Victory;
+      return;
+    }
+    this._enemies = this._enemies.filter((e) => e.alive);
+    this._drops = this._drops.filter((d) => d.alive);
+    this._barricades = this._barricades.filter((b) => b.alive);
+    this.phase = MatchPhase.Prep;
+    this.phaseTimer = this.config.prepDuration;
+    this._waveSpawnDone = false;
+    this._telegraphs.length = 0;
+  }
+  _buildPlayableGrid() {
+    const g = this.grid;
+    const cfg = this.config;
+    for (let x = 0; x < g.width; x++) {
+      g.setSolid(x, 0, true);
+      g.setSolid(x, g.height - 1, true);
+    }
+    for (let y = 0; y < g.height; y++) {
+      g.setSolid(0, y, true);
+      g.setSolid(g.width - 1, y, true);
+    }
+    if (!cfg.deferBase) {
+      for (let y = cfg.baseMinY; y <= cfg.baseMaxY; y++) {
+        for (let x = cfg.baseMinX; x <= cfg.baseMaxX; x++) g.markBase(x, y);
+      }
+    }
+    if (!cfg.globalSpawns) {
+      for (let i = 0; i < cfg.entranceX.length; i++) {
+        const ex = cfg.entranceX[i];
+        const ey = cfg.entranceY[i];
+        g.setSolid(ex, g.height - 1, false);
+        g.markEntrance(ex, ey);
+        if (ey + 1 < g.height) g.setSolid(ex, ey + 1, false);
+      }
+    }
+  }
+  _chebyshevToBase(x, y) {
+    const dx = Math.max(0, this.config.baseMinX - x, x - this.config.baseMaxX);
+    const dy = Math.max(0, this.config.baseMinY - y, y - this.config.baseMaxY);
+    return Math.max(dx, dy);
+  }
+  _rebuildSpawnCells() {
+    this._spawnCells = [];
+    if (!this.baseReady) return;
+    const g = this.grid;
+    const safe = this.config.spawnSafeRadius || 6;
+    for (let y = 1; y < g.height - 1; y++) {
+      for (let x = 1; x < g.width - 1; x++) {
+        const block = g.getBlock(x, y);
+        if (block === CellBlockKind.Solid || block === CellBlockKind.Base) continue;
+        if (this._chebyshevToBase(x, y) < safe) continue;
+        if (g.isWalkableIgnoringBarricades(x, y)) this._spawnCells.push({ x, y });
+      }
+    }
+    this._invalidatePathPreview();
+  }
+  _liveSpawnCells() {
+    return this._spawnCells.filter((c) =>
+      this.grid.isWalkableGround(c.x, c.y) || this.grid.isWalkableIgnoringBarricades(c.x, c.y)
+    );
+  }
+  _fallbackSpawnCell() {
+    const live = this._liveSpawnCells();
+    if (live.length) return live[0];
+    if (this.config.entranceX.length) return { x: this.config.entranceX[0], y: this.config.entranceY[0] };
+    return { x: 1, y: this.grid.height - 2 };
+  }
+  _spreadSpawnCells(count) {
+    const live = this._liveSpawnCells();
+    if (!live.length) {
+      const fb = this._fallbackSpawnCell();
+      return Array.from({ length: count }, () => fb);
+    }
+    const cx = this.baseCenterX, cy = this.baseCenterY;
+    const ordered = live.slice().sort((a, b) => Math.atan2(a.y - cy, a.x - cx) - Math.atan2(b.y - cy, b.x - cx));
+    const out = [];
+    for (let i = 0; i < count; i++) {
+      const idx = Math.floor((i * ordered.length) / Math.max(count, 1)) % ordered.length;
+      out.push(ordered[idx]);
+    }
+    return out;
+  }
+  _clearBaseMarks() {
+    const g = this.grid;
+    const cfg = this.config;
+    for (let y = cfg.baseMinY; y <= cfg.baseMaxY; y++) {
+      for (let x = cfg.baseMinX; x <= cfg.baseMaxX; x++) {
+        if (g.inBounds(x, y) && g.getBlock(x, y) === CellBlockKind.Base) {
+          const i = g.index(x, y);
+          g._walkable[i] = true;
+          g._block[i] = CellBlockKind.None;
+          g._barricadeId[i] = 0;
+        }
+      }
+    }
+  }
+  _fitsBase(minX, minY) {
+    const w = this.config.baseWidth || 4;
+    const h = this.config.baseHeight || 4;
+    return { w, h, maxX: minX + w - 1, maxY: minY + h - 1 };
+  }
+  canPlaceBase(minX, minY) {
+    this.lastError = "";
+    const g = this.grid;
+    const { maxX, maxY } = this._fitsBase(minX, minY);
+    if (minX < 1 || minY < 1 || maxX > g.width - 2 || maxY > g.height - 2) {
+      this.lastError = "基地必须放在地图内侧，不能压在外墙上";
+      return false;
+    }
+    for (let y = minY; y <= maxY; y++) {
+      for (let x = minX; x <= maxX; x++) {
+        const block = g.getBlock(x, y);
+        if (block === CellBlockKind.Solid) { this.lastError = "这里是墙，不能放基地"; return false; }
+        if (block === CellBlockKind.Barricade) { this.lastError = "这里有路障，不能放基地"; return false; }
+      }
+    }
+    const prev = {
+      minX: this.config.baseMinX, minY: this.config.baseMinY,
+      maxX: this.config.baseMaxX, maxY: this.config.baseMaxY,
+      ready: this.baseReady
+    };
+    if (this.baseReady) this._clearBaseMarks();
+    this.config.baseMinX = minX; this.config.baseMinY = minY;
+    this.config.baseMaxX = maxX; this.config.baseMaxY = maxY;
+    for (let y = minY; y <= maxY; y++) for (let x = minX; x <= maxX; x++) g.markBase(x, y);
+    this.baseReady = true;
+    const ok = this._outsideCanReachBase();
+    this._clearBaseMarks();
+    this.config.baseMinX = prev.minX; this.config.baseMinY = prev.minY;
+    this.config.baseMaxX = prev.maxX; this.config.baseMaxY = prev.maxY;
+    this.baseReady = prev.ready;
+    if (prev.ready) {
+      for (let y = prev.minY; y <= prev.maxY; y++) {
+        for (let x = prev.minX; x <= prev.maxX; x++) g.markBase(x, y);
+      }
+    }
+    if (!ok) {
+      this.lastError = "这个位置会让基地无路可通";
+      return false;
+    }
+    return true;
+  }
+  tryPlaceBase(minX, minY) {
+    if (this.baseReady) {
+      this.lastError = "地基已经确认，不能再改位置";
+      return false;
+    }
+    if (!this.canPlaceBase(minX, minY)) return false;
+    const { maxX, maxY } = this._fitsBase(minX, minY);
+    if (this.baseReady) this._clearBaseMarks();
+    this.config.baseMinX = minX; this.config.baseMinY = minY;
+    this.config.baseMaxX = maxX; this.config.baseMaxY = maxY;
+    for (let y = minY; y <= maxY; y++) for (let x = minX; x <= maxX; x++) this.grid.markBase(x, y);
+    this.baseReady = true;
+    this.baseHp = this.config.baseMaxHp;
+    this.phase = MatchPhase.Prep;
+    this.phaseTimer = this.config.prepDuration;
+    this._rebuildSpawnCells();
+    this._relocateHeroByBase();
+    return true;
+  }
+  _relocateHeroByBase() {
+    for (let i = 0; i < this.heroes.length; i++) {
+      const hero = this.heroes[i];
+      const preferred = this._seatWorldPosition(i);
+      if (this._canHeroStand(preferred)) { hero.position = preferred; continue; }
+      const center = this.baseWorldCenter;
+      let placed = false;
+      for (const off of [2.2, 1.6, 2.8, 3.2]) {
+        const pos = vadd(preferred, vec3(0, 0, 0));
+        const cand = vadd(center, vec3((i - 1) * 1.4, 0, off));
+        if (this._canHeroStand(cand)) { hero.position = cand; placed = true; break; }
+      }
+      if (!placed) hero.position = preferred;
+    }
+  }
+}
+
+const PLAY_STARTING_GOLD = 120;
+const PLAY_STARTING_MATERIALS = 8;
+const PLAY_BASE_SIZE = 4;
+const PLAY_EARLY_WAVE_BONUS_MAX = 12;
+
+/** 把点到的格子换成 4×4 基地的左下/最小角，并夹在地图内侧。 */
+function originFromTappedCell(cx, cy, gridWidth, gridHeight, size = PLAY_BASE_SIZE) {
+  const maxMin = gridWidth - 2 - (size - 1);
+  const minX = Math.max(1, Math.min(maxMin, cx - 1));
+  const minY = Math.max(1, Math.min(gridHeight - 2 - (size - 1), cy - 1));
+  return { minX, minY };
+}
+
+/** 优先选地图中央附近一块可放的 4×4，找不到再向外螺旋搜索。 */
+function findDefaultBaseOrigin(sim, size = PLAY_BASE_SIZE) {
+  const g = sim.grid;
+  const cx = g.width >> 1;
+  const cy = g.height >> 1;
+  const first = originFromTappedCell(cx, cy, g.width, g.height, size);
+  if (sim.canPlaceBase(first.minX, first.minY)) return { minX: first.minX, minY: first.minY, ok: true };
+  const maxR = Math.max(g.width, g.height);
+  for (let r = 1; r < maxR; r++) {
+    for (let dy = -r; dy <= r; dy++) {
+      for (let dx = -r; dx <= r; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+        const o = originFromTappedCell(cx + dx, cy + dy, g.width, g.height, size);
+        if (sim.canPlaceBase(o.minX, o.minY)) return { minX: o.minX, minY: o.minY, ok: true };
+      }
+    }
+  }
+  return { minX: first.minX, minY: first.minY, ok: false, err: sim.lastError || "找不到可放的地基" };
+}
+const AUTO_FIRE_CONE = 38 * Math.PI / 180;
+
+/** 网页对局：全局出怪、开局资金更宽裕、射程稍长，方便持枪自动射击。 */
+function createPlayConfig() {
+  const c = createDefaultConfig();
+  c.globalSpawns = true;
+  c.deferBase = true;
+  c.startingGold = PLAY_STARTING_GOLD;
+  c.startingMaterials = PLAY_STARTING_MATERIALS;
+  c.spawnSafeRadius = 6;
+  c.spawnTelegraph = 0.9;
+  c.attackRange = 5;
+  c.attackCooldown = 0.32;
+  c.earlyWaveBonusMax = PLAY_EARLY_WAVE_BONUS_MAX;
+  c.entranceX = [];
+  c.entranceY = [];
+  return c;
+}
+
+function newMatch(barricadeCap = 0) {
+  const cfg = createDefaultConfig();
+  if (barricadeCap > 0) cfg.barricadeCap = barricadeCap;
+  return new MatchSimulation(cfg, new Pathfinder(cfg.gridWidth * cfg.gridHeight));
+}
+
+function newPlayMatch() {
+  const cfg = createPlayConfig();
+  return new MatchSimulation(cfg, new Pathfinder(cfg.gridWidth * cfg.gridHeight));
+}
+
+/** 沿瞄准方向的锥形内选择更正对的敌人，供自动射击使用。 */
+function findAimTarget(origin, yaw, enemies, range, coneHalf = AUTO_FIRE_CONE) {
+  const fx = Math.sin(yaw);
+  const fz = Math.cos(yaw);
+  let best = null;
+  let bestScore = -999;
+  for (const e of enemies) {
+    if (!e.alive) continue;
+    const d = vdist(e.position, origin);
+    if (d > range || d <= 0.02) continue;
+    const dir = vsub(e.position, origin);
+    const dot = (dir.x * fx + dir.z * fz) / d;
+    const ang = Math.acos(Math.min(1, Math.max(-1, dot)));
+    if (ang > coneHalf) continue;
+    const score = dot * 2 - d / Math.max(range, 0.01);
+    if (score > bestScore) {
+      best = e;
+      bestScore = score;
+    }
+  }
+  return best;
+}
+
+/** 路障放置流程的纯逻辑，供界面和自动化测试共用。 */
+function afterPurchaseFlow(ok, lastError, typeName, stock) {
+  if (!ok) {
+    const msg = lastError || "购买失败";
+    return { closeShop: false, placing: false, hint: msg, toast: msg };
+  }
+  const name = typeName || "路障";
+  return {
+    closeShop: true,
+    placing: true,
+    hint: "点地图放置路障（已选" + name + " ×" + stock + "）",
+    toast: "已入手" + name + "，点地图放置路障"
+  };
+}
+
+function emptyStockMessage(shopAvailable) {
+  return shopAvailable
+    ? "库存是 0，请先在商店购买路障。已为你打开商店。"
+    : "库存是 0。请先走回基地附近，打开商店购买，再点地图放置。";
+}
+
+function placeButtonShouldQueuePlacement() {
+  // 「放置」只进入放置模式并显示预览，真正放下要等玩家点地图。
+  return false;
+}
+
+function coachText(state) {
+  const name = state.typeName || "路障";
+  const stock = state.stock || 0;
+  const steps = "放路障：靠近基地开商店 → 点路障购买 → 点地图空地放下。商店只在基地附近可用。";
+  let now;
+  if (state.shopOpen) now = "商店已打开：先买路障，再点「去放置」。";
+  else if (stock <= 0) now = state.shopAvailable ? "还没有路障，点「商店」买一个，再点地图放置。" : "还没有路障。先走回基地附近打开商店。";
+  else now = "已选" + name + " ×" + stock + "：现在点地图空地放置。";
+  return steps + " " + now;
+}
+
+function rejectedPlacementMessage(lastError) {
+  return lastError || "这里不能放置";
+}
+
+/** 商店面板渲染与联机购买结算的纯逻辑，供界面和自动化测试共用。 */
+
+const SHOP_PURCHASE_ERRORS = new Set([
+  "无法购买",
+  "请回到基地商店",
+  "未知路障",
+  "金币不足",
+  "无法合成",
+  "请回到基地合成",
+  "材料不足"
+]);
+
+function isShopPurchaseError(msg) {
+  return SHOP_PURCHASE_ERRORS.has(msg || "");
+}
+
+function shopCatalogKey(catalog) {
+  return (catalog || []).map((t) =>
+    [t.id, t.name, t.maxHp, t.cellLength, t.goldCost, t.materialCost].join(":")
+  ).join("|");
+}
+
+function shopViewKey(state) {
+  if (!state || !state.open) return "closed";
+  return ["open", state.gold | 0, state.materials | 0, state.selectedType | 0, shopCatalogKey(state.catalog)].join("|");
+}
+
+function typeLengthHint(type) {
+  return type.cellLength > 1 ? "　占 " + type.cellLength + " 格" : "";
+}
+
+function buildShopRowHtml(type, selectedType, gold) {
+  const selected = selectedType === type.id ? " on" : "";
+  const poor = gold < type.goldCost ? " poor" : "";
+  return `<div class="goods${selected}${poor}" data-type="${type.id}" data-buy="${type.id}" role="button">` +
+    `<div class="goods-info"><b>${type.name}</b>　生命 ${type.maxHp}${typeLengthHint(type)}</div>` +
+    `<div class="goods-price">${type.goldCost}金</div></div>`;
+}
+
+function buildShopHtml(state) {
+  const gold = state.gold | 0;
+  const materials = state.materials | 0;
+  const selectedType = state.selectedType | 0;
+  const catalog = state.catalog || [];
+  return `<div class="shop-panel"><h3>基地商店</h3><p>金币 ${gold} · 材料 ${materials}</p>` +
+    `<div class="shop-list">` +
+    catalog.map((t) => buildShopRowHtml(t, selectedType, gold)).join("") +
+    `<p class="tiny">点一种路障即可购买。买好后商店会关掉，再点地图空地放下。商店只在基地附近可用。准备阶段点受损路障按「修理」，或按「收回」返还一半花费。</p></div>` +
+    `<div class="shop-actions"><button type="button" id="goPlace">去放置</button>` +
+    `<button type="button" id="shopClose">关闭商店</button></div></div>`;
+}
+
+/** 只有展示数据变化（或强制刷新）时才重写商店 DOM，避免每帧 innerHTML 打断点击。 */
+function shopRenderPlan(state, prevKey, force) {
+  const key = shopViewKey(state);
+  if (!state || !state.open) return { key, rewrite: false, html: "" };
+  const rewrite = !!force || key !== prevKey;
+  return { key, rewrite, html: rewrite ? buildShopHtml(state) : "" };
+}
+
+/** 点整行就购买，不需要再点单独的「买」按钮；商店不再提供合成。 */
+function buyFromShopTarget(target) {
+  if (!target || typeof target.closest !== "function") return null;
+  if (target.closest("#shopClose") || target.closest("#goPlace")) return null;
+  const row = target.closest(".goods[data-buy], .goods[data-type]");
+  if (!row) return null;
+  const typeId = Number((row.dataset && (row.dataset.buy || row.dataset.type)) || 0);
+  if (!typeId) return null;
+  return { typeId, buy: true };
+}
+
+function beginPendingPurchase(info) {
+  const src = info || {};
+  return {
+    kind: src.kind === "craft" ? "craft" : "buy",
+    typeId: Number(src.typeId) || 1,
+    gold: Number(src.gold) || 0,
+    materials: Number(src.materials) || 0,
+    stock: Number(src.stock) || 0,
+    clearSeen: !(src.lastError || "")
+  };
+}
+
+/**
+ * 根据权威快照判断一笔已发出的购买是否完成。
+ * 库存增加视为成功；在已经见过空错误之后出现商店错误视为失败。
+ * 快照尚未包含该意图时保持 pending。
+ */
+function resolvePendingPurchase(pending, hero, lastError) {
+  if (!pending) return { pending: null, result: null };
+  const stock = (hero && hero.stock && hero.stock[pending.typeId]) || 0;
+  if (stock > pending.stock) {
+    return { pending: null, result: { ok: true, lastError: "" } };
+  }
+  const err = lastError || "";
+  const next = err ? pending : { ...pending, clearSeen: true };
+  if (err && isShopPurchaseError(err) && next.clearSeen) {
+    return { pending: null, result: { ok: false, lastError: err } };
+  }
+  return { pending: next, result: null };
+}
+
+/** 权威对局循环：只接受意图，钱包/伤害/放置都在服务端结算。单机同样走这里。 */
+
+const ALLOWED_INTENT_KEYS = new Set([
+  "moveX", "moveZ", "yaw", "attack", "skill",
+  "place", "placeTypeId", "placeCellX", "placeCellY", "placeAxisX", "placeAxisY",
+  "buy", "craft", "shopTypeId",
+  "startWaveEarly", "recall", "recallBarricadeId",
+  "repair", "repairBarricadeId",
+  "placeBase", "placeBaseMinX", "placeBaseMinY",
+  "playerId"
+]);
+
+function sanitizeIntent(raw) {
+  const src = raw && typeof raw === "object" ? raw : {};
+  const intent = emptyIntent();
+  for (const key of ALLOWED_INTENT_KEYS) {
+    if (src[key] !== undefined) intent[key] = src[key];
+  }
+  intent.moveX = Number(intent.moveX) || 0;
+  intent.moveZ = Number(intent.moveZ) || 0;
+  intent.yaw = Number(intent.yaw) || 0;
+  return intent;
+}
+
+function copyVec(v) {
+  if (!v) return { x: 0, y: 0, z: 0 };
+  return { x: v.x, y: v.y, z: v.z };
+}
+
+function serializeMatch(sim) {
+  return {
+    phase: sim.phase,
+    waveIndex: sim.waveIndex,
+    baseHp: sim.baseHp,
+    baseMaxHp: sim.config.baseMaxHp,
+    baseMinX: sim.config.baseMinX,
+    baseMinY: sim.config.baseMinY,
+    baseMaxX: sim.config.baseMaxX,
+    baseMaxY: sim.config.baseMaxY,
+    baseReady: sim.baseReady,
+    phaseTimer: sim.phaseTimer,
+    lastError: sim.lastError,
+    lastEarlyBonus: sim.lastEarlyBonus,
+    placedBarricadeCount: sim.placedBarricadeCount,
+    barricadeCap: sim.config.barricadeCap,
+    startingGold: sim.config.startingGold,
+    startingMaterials: sim.config.startingMaterials,
+    earlyWaveBonusMax: sim.config.earlyWaveBonusMax || 0,
+    shopRange: sim.config.shopRange,
+    attackRange: sim.config.attackRange,
+    skillRange: sim.config.skillRange,
+    cellSize: sim.config.cellSize,
+    heroes: sim.heroes.map((h) => ({
+      playerId: h.playerId,
+      position: copyVec(h.position),
+      yaw: h.yaw,
+      hp: h.hp,
+      maxHp: h.maxHp,
+      gold: h.gold,
+      materials: h.materials,
+      stock: h.stock.slice(),
+      attackCd: h.attackCd,
+      skillCd: h.skillCd,
+      respawnTimer: h.respawnTimer,
+      placePenaltyTimer: h.placePenaltyTimer,
+      alive: h.alive
+    })),
+    barricades: sim.barricades.filter((b) => b.alive).map((b) => ({
+      id: b.id, typeId: b.typeId, ownerId: b.ownerId,
+      cellX: b.cellX, cellY: b.cellY, length: b.length,
+      axisX: b.axisX, axisY: b.axisY, hp: b.hp, maxHp: b.maxHp, alive: true
+    })),
+    enemies: sim.enemies.filter((e) => e.alive).map((e) => ({
+      id: e.id, kind: e.kind, position: copyVec(e.position),
+      hp: e.hp, maxHp: e.maxHp, alive: true,
+      ignoreBarricades: e.ignoreBarricades, smashBarricades: e.smashBarricades
+    })),
+    drops: sim.drops.filter((d) => d.alive).map((d) => ({
+      id: d.id, position: copyVec(d.position), gold: d.gold, materials: d.materials, alive: true
+    })),
+    telegraphs: (sim.telegraphs || []).map((t) => ({ ...t })),
+    flavor: { isVisible: sim.flavor.isVisible, text: sim.flavor.text, visibleRemaining: sim.flavor.visibleRemaining },
+    stats: { ...sim.stats },
+    combatEvents: (sim.combatEvents || []).map((e) => ({ ...e }))
+  };
+}
+
+class AuthoritySession {
+  constructor({ play = true, playerIds = [1], hostId } = {}) {
+    this.sim = play ? newPlayMatch() : newMatch();
+    const ids = playerIds.length ? playerIds : [this.sim.config.localPlayerId];
+    // 保证第一位与 localPlayerId 对齐，其余 addPlayer
+    if (ids[0] !== this.sim.hero.playerId) {
+      this.sim.hero.playerId = ids[0];
+      this.sim.config.localPlayerId = ids[0];
+    }
+    for (const id of ids) {
+      if (!this.sim.getHero(id)) this.sim.addPlayer(id);
+    }
+    this.hostId = hostId != null ? Number(hostId) : ids[0];
+    this._intents = Object.create(null);
+    this.rejected = [];
+  }
+
+  submitIntent(playerId, raw) {
+    if (!this.sim.getHero(playerId)) {
+      this.rejected.push({ playerId, reason: "不是本局玩家" });
+      return false;
+    }
+    if (raw && (raw.gold !== undefined || raw.setGold !== undefined || raw.baseHp !== undefined || raw.hp !== undefined || raw.type === "setGold")) {
+      this.rejected.push({ playerId, reason: "客户端不能改金币或生命" });
+      // 仍然接受其中合法的意图字段，忽略作弊字段
+    }
+    const intent = sanitizeIntent(raw);
+    intent.playerId = playerId;
+    if (intent.placeBase && playerId !== this.hostId) {
+      this.rejected.push({ playerId, reason: "只有房主可以确认地基" });
+      intent.placeBase = false;
+    }
+    this._intents[playerId] = intent;
+    return true;
+  }
+
+  applyCheat() {
+    // 公开接口：任何直接改钱包的请求都被拒绝
+    return false;
+  }
+
+  tick(dt) {
+    this.rejected.length = 0;
+    for (const [pid, it] of Object.entries(this._intents)) {
+      const id = Number(pid);
+      if (it && it.placeBase && id !== this.hostId) {
+        this.rejected.push({ playerId: id, reason: "只有房主可以确认地基" });
+        it.placeBase = false;
+      }
+    }
+    this.sim.tick(dt, { intents: this._intents });
+    return this.snapshot();
+  }
+
+  snapshot() {
+    return serializeMatch(this.sim);
+  }
+}
+
+function endedPhase(phase) {
+  return phase === MatchPhase.Victory || phase === MatchPhase.Defeat;
+}
+
+function applySnapshot(sim, snap, localPlayerId) {
+  if (!sim || !snap) return sim;
+  sim.phase = snap.phase;
+  sim.waveIndex = snap.waveIndex;
+  sim.baseHp = snap.baseHp;
+  sim.baseReady = !!snap.baseReady;
+  sim.phaseTimer = snap.phaseTimer;
+  sim.lastError = snap.lastError || "";
+  sim.lastEarlyBonus = snap.lastEarlyBonus || 0;
+  sim.placedBarricadeCount = snap.placedBarricadeCount || 0;
+  sim.stats = { ...(snap.stats || sim.stats) };
+  if (snap.baseReady) {
+    sim.config.baseMinX = snap.baseMinX;
+    sim.config.baseMinY = snap.baseMinY;
+    sim.config.baseMaxX = snap.baseMaxX;
+    sim.config.baseMaxY = snap.baseMaxY;
+  }
+  const id = localPlayerId || sim.config.localPlayerId;
+  sim.config.localPlayerId = id;
+  sim.heroes = (snap.heroes || []).map((h) => ({
+    ...h,
+    position: { x: h.position.x, y: h.position.y || 0, z: h.position.z },
+    stock: (h.stock || []).slice()
+  }));
+  sim.hero = sim.heroes.find((h) => h.playerId === id) || sim.heroes[0] || sim.hero;
+  sim._enemies = (snap.enemies || []).map((e) => ({
+    ...e,
+    position: { x: e.position.x, y: e.position.y || 0, z: e.position.z },
+    path: e.path || [],
+    pathIndex: 0,
+    attackTimer: 0
+  }));
+  sim._drops = (snap.drops || []).map((d) => ({
+    ...d,
+    position: { x: d.position.x, y: d.position.y || 0, z: d.position.z }
+  }));
+  sim._telegraphs = (snap.telegraphs || []).slice();
+  sim._barricades = (snap.barricades || []).map((b) => ({ ...b }));
+  if (snap.flavor) {
+    sim.flavor.isVisible = !!snap.flavor.isVisible;
+    sim.flavor.text = snap.flavor.text || "鸽了";
+    sim.flavor.visibleRemaining = snap.flavor.visibleRemaining || 0;
+  }
+  sim.combatEvents = (snap.combatEvents || []).slice();
+  if (typeof sim.grid.clearBarricade === "function") {
+    const g = sim.grid;
+    for (let y = 0; y < g.height; y++) {
+      for (let x = 0; x < g.width; x++) {
+        if (g.getBarricadeId(x, y) > 0) g.clearBarricade(x, y);
+      }
+    }
+    if (snap.baseReady && typeof g.markBase === "function") {
+      for (let y = snap.baseMinY; y <= snap.baseMaxY; y++) {
+        for (let x = snap.baseMinX; x <= snap.baseMaxX; x++) g.markBase(x, y);
+      }
+    }
+    for (const b of sim._barricades) {
+      if (!b.alive) continue;
+      for (let i = 0; i < b.length; i++) {
+        const x = b.cellX + b.axisX * i;
+        const y = b.cellY + b.axisY * i;
+        g.tryPlaceBarricade(x, y, b.id);
+      }
+    }
+  }
+  if (typeof sim._invalidatePathPreview === "function") sim._invalidatePathPreview();
+  if (sim.baseReady && typeof sim._rebuildSpawnCells === "function" && !sim.spawnCells.length) sim._rebuildSpawnCells();
+  return sim;
+}
+
+/** 浏览器对局客户端：只发送意图，只渲染权威快照。 */
+const DEFAULT_MATCH_SERVER = "wss://flaked-match-production.up.railway.app/"; // 构建时可由 MATCH_SERVER_URL 写入
+
+function roomShareText(code, playUrl) {
+  return "来一起守家（flaked 好友房）\n房间号：" + code + (playUrl ? "\n打开：" + playUrl + " 点「加入好友房」输入房间号。" : "");
+}
+
+function createNetClient({ url, onRoom, onSnapshot, onError, onClose, onOpen } = {}) {
+  let ws = null;
+  let playerId = 0;
+  let token = "";
+  let host = false;
+  let room = null;
+  let lastError = "";
+  let connected = false;
+
+  function send(msg) {
+    if (!ws || ws.readyState !== 1) return false;
+    ws.send(JSON.stringify(msg));
+    return true;
+  }
+
+  function handle(msg) {
+    if (!msg || !msg.type) return;
+    if (msg.type === "error") {
+      lastError = msg.message || "房间出错";
+      if (onError) onError(lastError);
+      return;
+    }
+    if (msg.type === "joined" || msg.type === "rejoined") {
+      playerId = msg.playerId;
+      token = msg.token;
+      room = msg.room;
+      host = !!(msg.youAreHost || (room && room.hostId === playerId));
+      if (onRoom) onRoom(room, { playerId, token, host });
+      return;
+    }
+    if (msg.type === "room") {
+      room = msg.room;
+      host = !!(room && room.hostId === playerId);
+      if (onRoom) onRoom(room, { playerId, token, host });
+      return;
+    }
+    if (msg.type === "snapshot" || msg.type === "matchStart") {
+      if (onSnapshot) onSnapshot(msg.snapshot, msg);
+    }
+  }
+
+  return {
+    get playerId() { return playerId; },
+    get token() { return token; },
+    get isHost() { return host; },
+    get room() { return room; },
+    get lastError() { return lastError; },
+    get connected() { return connected; },
+    connect(serverUrl) {
+      return new Promise((resolve, reject) => {
+        const target = serverUrl || url || DEFAULT_MATCH_SERVER;
+        if (!target) {
+          lastError = "还没有可用的对局服务器";
+          reject(new Error(lastError));
+          return;
+        }
+        try { ws = new WebSocket(target); }
+        catch (err) { lastError = "无法连接对局服"; reject(err); return; }
+        const timer = setTimeout(() => { reject(new Error("连接对局服超时")); }, 8000);
+        ws.onopen = () => {
+          connected = true;
+          clearTimeout(timer);
+          if (onOpen) onOpen();
+          resolve(true);
+        };
+        ws.onmessage = (ev) => {
+          try { handle(JSON.parse(ev.data)); }
+          catch (e) { lastError = "协议解析失败"; if (onError) onError(lastError); }
+        };
+        ws.onerror = () => { lastError = "对局服连接失败"; };
+        ws.onclose = () => {
+          connected = false;
+          if (onClose) onClose();
+        };
+      });
+    },
+    create(name) { return send({ type: "create", name }); },
+    join(code, name) { return send({ type: "join", code: String(code || "").trim().toUpperCase(), name }); },
+    ready(ready) { return send({ type: "ready", ready: !!ready }); },
+    start() { return send({ type: "start" }); },
+    intent(intent) { return send({ type: "intent", intent }); },
+    leave() { return send({ type: "leave" }); },
+    reconnect(existingToken, code) { return send({ type: "reconnect", token: existingToken, code }); },
+    close() { if (ws) try { ws.close(); } catch (e) {} connected = false; }
+  };
+}
+
+/** 把布局钉在可见视口上，避免手机浏览器 100vh 高于可视区域。 */
+
+function computeViewportVars({ innerHeight, visualHeight, visualOffsetTop = 0 }) {
+  const layout = Math.max(1, Number(innerHeight) || 1);
+  const visual = Math.max(1, Number(visualHeight) || layout);
+  const offsetTop = Math.max(0, Number(visualOffsetTop) || 0);
+  return {
+    vvh: Math.round(visual),
+    vvTop: Math.round(offsetTop),
+    vvBottom: Math.max(0, Math.round(layout - visual - offsetTop))
+  };
+}
+
+function readViewportMetrics(win) {
+  const vv = win.visualViewport;
+  return {
+    innerHeight: win.innerHeight,
+    visualHeight: vv && vv.height ? vv.height : win.innerHeight,
+    visualOffsetTop: vv && typeof vv.offsetTop === "number" ? vv.offsetTop : 0
+  };
+}
+
+function applyViewportVars(root, vars) {
+  if (!root || !root.style) return { ...vars, changed: false };
+  const next = {
+    "--vvh": vars.vvh + "px",
+    "--vv-top": vars.vvTop + "px",
+    "--vv-bottom": vars.vvBottom + "px"
+  };
+  let changed = false;
+  for (const [key, value] of Object.entries(next)) {
+    if (root.style.getPropertyValue(key) !== value) {
+      root.style.setProperty(key, value);
+      changed = true;
+    }
+  }
+  return { ...vars, changed };
+}
+
+function confirmButtonFitsView({ button, view, chromeBottom = 0 }) {
+  if (!button || !view) return false;
+  const slack = 1;
+  const badgeTop = view.bottom - Math.max(0, chromeBottom);
+  return button.top >= view.top - slack
+    && button.bottom <= view.bottom + slack
+    && button.bottom <= badgeTop + slack
+    && button.height >= 44;
+}
+
+/** 模拟「100vh 比可见区更高」时，流式底栏 vs 固定可视底栏。 */
+function simulateSetupButtonLayout({
+  strategy,
+  visualH = 640,
+  vhH = 780,
+  chromeBottom = 72,
+  buttonH = 56,
+  copyH = 20,
+  padTop = 8
+}) {
+  const gap = 8;
+  const contentAbove = padTop + copyH + gap;
+  let buttonTop;
+  let buttonBottom;
+  if (strategy === "inflow-100vh") {
+    const barBottom = vhH;
+    buttonBottom = barBottom - chromeBottom;
+    buttonTop = buttonBottom - buttonH;
+  } else if (strategy === "fixed-visual") {
+    const barBottom = visualH;
+    buttonBottom = barBottom - chromeBottom;
+    buttonTop = buttonBottom - buttonH;
+  } else {
+    throw new Error("unknown strategy " + strategy);
+  }
+  const view = { top: 0, bottom: visualH };
+  const button = { top: buttonTop, bottom: buttonBottom, height: buttonH };
+  return {
+    button,
+    view,
+    visible: confirmButtonFitsView({ button, view, chromeBottom })
+  };
+}
+
+function bindViewport(win, opts) {
+  const root = (opts && opts.root) || (win.document && win.document.documentElement);
+  const onChange = opts && opts.onChange;
+  let ticking = false;
+  let last = null;
+  const run = () => {
+    ticking = false;
+    const vars = applyViewportVars(root, computeViewportVars(readViewportMetrics(win)));
+    const key = vars.vvh + ":" + vars.vvTop + ":" + vars.vvBottom;
+    if (last === key && !vars.changed) return vars;
+    last = key;
+    if (vars.changed && typeof onChange === "function") onChange(vars);
+    return vars;
+  };
+  const sync = () => {
+    if (ticking) return last;
+    ticking = true;
+    if (win.requestAnimationFrame) win.requestAnimationFrame(run);
+    else run();
+    return last;
+  };
+  ticking = false;
+  run();
+  win.addEventListener("resize", sync);
+  win.addEventListener("orientationchange", sync);
+  if (win.visualViewport) {
+    win.visualViewport.addEventListener("resize", sync);
+    win.visualViewport.addEventListener("scroll", sync);
+  }
+  return sync;
+}
+
+/** 选地基预览只在点击/点按地图时改选并锁定，指针移动不得改位置。 */
+
+function setupPointerUpdatesPreview(type) {
+  return type === "pointerdown" || type === "mousedown" || type === "touchstart" || type === "click";
+}
+
+function createSetupPreviewLock(initial) {
+  let preview = initial ? { ...initial } : null;
+  return {
+    get() {
+      return preview;
+    },
+    onPointer(type, nextPreview) {
+      if (!setupPointerUpdatesPreview(type)) return preview;
+      if (nextPreview) preview = { ...nextPreview };
+      return preview;
+    }
+  };
+}
+
+const SETUP_LOCK_COPY = {
+  defaultOk: "点地图选定位置（点后会定住），再点「确认地基」。",
+  retargetOk: "已改选并定住。再点「确认地基」，或再点地图改位置。",
+  intro: "开局已预选并锁定一块 4×4 共享地基。想换位置请点地图空地（点后会定住），再点底部「确认地基」。",
+  waitHost: "请等待房主确认全队共用的地基。只有房主可以选择位置并确认。",
+  hostOk: "全队共用这块地基，由你（房主）确认。点地图可改选（点后会定住），再点「确认地基」。",
+  hostRetarget: "已改选并定住。作为房主再点「确认地基」，或再点地图改位置。"
+};
+
+/* 网页呈现与输入。美术为原创几何图形，不使用未授权的角色表。 */
+(function () {
+  if (!CanvasRenderingContext2D.prototype.roundRect) {
+    CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h) {
+      this.rect(x, y, w, h);
+    };
+  }
+  const PHASE = { 0: "准备", 1: "战斗", 2: "胜利", 3: "失败" };
+
+  const canvas = document.getElementById("game");
+  const ctx = canvas.getContext("2d");
+  const hudEl = document.getElementById("hud");
+  const hintEl = document.getElementById("hint");
+  const flavorEl = document.getElementById("flavor");
+  const shopEl = document.getElementById("shop");
+  const overlayEl = document.getElementById("overlay");
+  const stockEl = document.getElementById("stocks");
+  const bannerEl = document.getElementById("banner");
+  const setupBar = document.getElementById("setup-bar");
+  const confirmBtn = document.getElementById("confirm-base");
+  const coachEl = document.getElementById("coach");
+  const toastEl = document.getElementById("place-toast");
+  const placeBtn = document.querySelector('#btns button[data-act="place"]');
+  const wavePanel = document.getElementById("wave-panel");
+  const waveBtn = document.querySelector('#btns button[data-act="wave"]');
+  const skillBtn = document.querySelector('#btns button[data-act="skill"]');
+  const repairBtn = document.querySelector('#btns button[data-act="repair"]');
+
+  let sim = newPlayMatch();
+  let mode = "intro"; // intro | setup | play | end
+  let selectedType = 1;
+  let axisX = 1, axisY = 0;
+  let shopOpen = false;
+  let placing = true;
+  let selectedBarricadeId = 0;
+  let hint = "";
+  let camX = 0, camZ = 0;
+  let moveX = 0, moveZ = 0;
+  let keys = Object.create(null);
+  let pointerWorld = null;
+  let mouseOnCanvas = false;
+  let attackQueued = false, skillQueued = false, placeQueued = false, startQueued = false;
+  let buyQueued = false, craftQueued = false, recallQueued = false, repairQueued = false;
+  let lastShopKey = "";
+  let pendingPurchase = null;
+  let selectedEnemyId = 0;
+  let floaters = [];
+  let shake = 0;
+  let aimYaw = 0;
+  let aimStickActive = false;
+  let lastTs = 0;
+  let flashAtk = 0, flashSkill = 0;
+  let previewBase = null; // {minX,minY,ok,err}
+  let bannerText = "";
+  let bannerTime = 0;
+  let toastText = "";
+  let toastTime = 0;
+  let lastPhase = -1;
+  let openedShopOnce = false;
+  const tracers = [];
+
+  const moveStick = { active: false, id: null };
+  const aimStick = { active: false, id: null };
+  let netClient = null;
+  let online = false;
+  let lobbyName = "鸽子";
+  const PLAY_URL = "https://flaked-v1-solo-1c4132.deed.page/";
+
+  function syncDockSpace() {
+    const root = document.documentElement;
+    if (mode === "setup" && setupBar && !setupBar.classList.contains("hidden")) {
+      const h = Math.ceil(setupBar.getBoundingClientRect().height);
+      if (h > 0) root.style.setProperty("--setup-dock-space", h + "px");
+    }
+  }
+
+  function setMode(next) {
+    mode = next;
+    document.body.classList.toggle("setup-mode", next === "setup");
+    document.body.classList.toggle("intro-mode", next === "intro");
+    document.body.classList.toggle("lobby-mode", next === "lobby");
+    document.body.classList.toggle("end-mode", next === "end");
+    document.body.classList.toggle("play-mode", next === "play");
+    setupBar.classList.toggle("hidden", next !== "setup");
+    requestAnimationFrame(() => { syncDockSpace(); resize(); });
+  }
+
+  function matchServerUrl() {
+    const el = document.getElementById("server-url");
+    const typed = el ? el.value.trim() : "";
+    return typed || (typeof DEFAULT_MATCH_SERVER === "string" ? DEFAULT_MATCH_SERVER : "");
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+    } else fallbackCopy(text);
+  }
+  function fallbackCopy(text) {
+    const a = document.createElement("textarea");
+    a.value = text;
+    document.body.appendChild(a);
+    a.select();
+    try { document.execCommand("copy"); } catch (e) {}
+    document.body.removeChild(a);
+  }
+
+  function ensureNetClient() {
+    if (netClient) { try { netClient.close(); } catch (e) {} }
+    netClient = createNetClient({
+      onRoom(room) {
+        if (mode === "lobby" || mode === "intro") renderLobby(room);
+        else if (mode === "setup") syncSetupHostUi();
+      },
+      onSnapshot(snap, msg) { handleNetSnapshot(snap, msg); },
+      onError(err) {
+        showPlaceToast(err, 3.2);
+        hint = err;
+        if (mode === "lobby") renderLobby(netClient && netClient.room);
+      },
+      onClose() {
+        if (online && mode !== "intro") {
+          hint = "与对局服断开连接";
+          showPlaceToast("与对局服断开连接", 3);
+        }
+      }
+    });
+    return netClient;
+  }
+
+  function renderLobby(room) {
+    setMode("lobby");
+    overlayEl.classList.remove("hidden");
+    const url = matchServerUrl();
+    if (!room) {
+      overlayEl.innerHTML = `<div class="card lobby sheet"><div class="sheet-body"><h2>好友房间</h2>` +
+        `<p>对局服还连不上。请检查对局服地址，或先「一人练习」。</p>` +
+        `<p class="lobby-status">${hint || "尚未加入房间"}</p></div>` +
+        `<div class="sheet-actions menu-actions"><button type="button" id="back-intro">返回</button></div></div>`;
+      return;
+    }
+    const me = netClient ? netClient.playerId : 0;
+    const host = netClient && netClient.isHost;
+    const seats = (room.players || []).map((p) => {
+      const tags = [];
+      if (p.isHost) tags.push("房主");
+      if (p.id === me) tags.push("我");
+      if (p.ready) tags.push("已准备");
+      if (!p.connected) tags.push("掉线");
+      return `<li>${p.name}<span class="tag">${tags.join(" · ")}</span></li>`;
+    }).join("");
+    const mine = (room.players || []).find((p) => p.id === me);
+    overlayEl.innerHTML = `<div class="card lobby sheet"><div class="sheet-body"><h2>好友房间</h2>` +
+      `<div class="room-code" id="room-code">${room.code}</div>` +
+      `<p>把房间号发给朋友，最多 3 人。1 人也可以先开始练习。</p>` +
+      `<div class="menu-actions">` +
+      `<button type="button" class="copy" id="copy-code">复制房间号</button>` +
+      `<button type="button" class="copy" id="copy-share">复制邀请文案</button></div>` +
+      `<ul class="seat-list">${seats || "<li>等待好友加入…</li>"}</ul>` +
+      `<p class="lobby-status">${(room.players || []).length}/${room.maxPlayers || 3} 人在座</p></div>` +
+      `<div class="sheet-actions menu-actions">` +
+      `<button type="button" id="toggle-ready">${mine && mine.ready ? "取消准备" : "准备"}</button>` +
+      (host ? `<button type="button" id="start-room">开始对局</button>` : `<p class="tiny">等待房主开始。</p>`) +
+      `<button type="button" id="leave-room">离开房间</button></div></div>`;
+  }
+
+  function handleNetSnapshot(snap, msg) {
+    if (!online || !snap) return;
+    applySnapshot(sim, snap, netClient ? netClient.playerId : sim.config.localPlayerId);
+    for (const ev of (snap.combatEvents || [])) pushFloater(ev);
+    if (mode === "lobby" && (msg && msg.type === "matchStart" || snap.baseReady === false || snap.phase === MatchPhase.Prep)) {
+      overlayEl.classList.add("hidden");
+      const mid = mapCenter();
+      camX = mid.x; camZ = mid.z;
+      selectedType = 1; axisX = 1; axisY = 0;
+      shopOpen = false; openedShopOnce = false;
+      placing = false; selectedBarricadeId = 0; selectedEnemyId = 0;
+      floaters = []; shake = 0;
+      suggestAndPreviewBase();
+      setMode("setup");
+      syncSetupHostUi();
+    }
+    if (mode === "setup" && sim.baseReady) {
+      camX = sim.hero.position.x;
+      camZ = sim.hero.position.z;
+      hint = "地基已确认。先在商店买路障，买完后点地图空地放下。商店只在基地附近可用。";
+      setMode("play");
+      bannerText = "先买路障，再点地图放置";
+      bannerTime = 2.2;
+    }
+    if (pendingPurchase) {
+      const resolved = resolvePendingPurchase(pendingPurchase, sim.hero, sim.lastError || "");
+      pendingPurchase = resolved.pending;
+      if (resolved.result) applyPurchaseResult(resolved.result.ok, resolved.result.lastError);
+    }
+  }
+
+  async function connectAnd(action) {
+    const url = matchServerUrl();
+    if (!url) {
+      hint = "还没有可用的对局服务器。你可以先一人练习；有对局服地址后再填入并创建房间。";
+      showPlaceToast(hint, 3.4);
+      showStart(hint);
+      return;
+    }
+    try {
+      const c = ensureNetClient();
+      await c.connect(url);
+      online = true;
+      action(c);
+    } catch (err) {
+      online = false;
+      hint = "对局服连接失败。请稍后重试，或先一人练习。";
+      showPlaceToast(hint, 3.4);
+      showStart(hint);
+    }
+  }
+
+  function resize() {
+    const stage = document.getElementById("stage");
+    const rect = stage.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const w = Math.max(1, Math.floor(rect.width * dpr));
+    const h = Math.max(1, Math.floor(rect.height * dpr));
+    const cssW = Math.max(0, Math.round(rect.width * 100) / 100) + "px";
+    const cssH = Math.max(0, Math.round(rect.height * 100) / 100) + "px";
+    if (canvas.width === w && canvas.height === h && canvas.style.width === cssW && canvas.style.height === cssH) return;
+    canvas.width = w;
+    canvas.height = h;
+    canvas.style.width = cssW;
+    canvas.style.height = cssH;
+  }
+  bindViewport(window, {
+    root: document.documentElement,
+    onChange: () => { syncDockSpace(); resize(); }
+  });
+
+  function mapCenter() {
+    return sim.grid.cellCenter(sim.grid.width >> 1, sim.grid.height >> 1);
+  }
+  function currentScale() {
+    const cs = sim.config.cellSize;
+    if (mode === "setup" || mode === "intro") {
+      return Math.min(canvas.width, canvas.height) / ((sim.grid.width + 1.2) * cs);
+    }
+    return Math.min(canvas.width, canvas.height) / (12.5 * cs);
+  }
+  function worldToScreen(wx, wz) {
+    const s = currentScale();
+    return { x: (wx - camX) * s + canvas.width / 2, y: canvas.height / 2 - (wz - camZ) * s };
+  }
+  function screenToWorld(sx, sy) {
+    const s = currentScale();
+    return vec3((sx - canvas.width / 2) / s + camX, 0, camZ - (sy - canvas.height / 2) / s);
+  }
+  function eventToWorld(clientX, clientY) {
+    const r = canvas.getBoundingClientRect();
+    return screenToWorld((clientX - r.left) * (canvas.width / r.width), (clientY - r.top) * (canvas.height / r.height));
+  }
+
+  function originFromCell(cx, cy) {
+    return originFromTappedCell(cx, cy, sim.grid.width, sim.grid.height, PLAY_BASE_SIZE);
+  }
+  function setSetupCopy(text) {
+    const el = document.getElementById("setup-copy");
+    if (el) el.innerHTML = text;
+  }
+  function isOnlineGuest() {
+    return !!(online && netClient && !netClient.isHost);
+  }
+  function isOnlineHost() {
+    return !!(online && netClient && netClient.isHost);
+  }
+  function syncConfirmButton() {
+    if (isOnlineGuest()) {
+      confirmBtn.classList.add("hidden");
+      confirmBtn.disabled = true;
+    } else {
+      confirmBtn.classList.remove("hidden");
+      confirmBtn.disabled = !(previewBase && previewBase.ok);
+    }
+    requestAnimationFrame(() => { syncDockSpace(); });
+  }
+  function applyGuestSetupCopy() {
+    hint = SETUP_LOCK_COPY.waitHost;
+    setSetupCopy(SETUP_LOCK_COPY.waitHost);
+    syncConfirmButton();
+  }
+  let setupLock = createSetupPreviewLock(null);
+  function applyBasePreview(preview, copyKind) {
+    previewBase = preview;
+    setupLock.onPointer("pointerdown", preview);
+    if (isOnlineGuest()) {
+      applyGuestSetupCopy();
+      return;
+    }
+    syncConfirmButton();
+    if (preview && preview.ok) {
+      const host = isOnlineHost();
+      hint = copyKind === "retarget" ? "已改选并定住这块地基" : "已预选并锁定这块地基";
+      setSetupCopy(copyKind === "retarget"
+        ? (host ? SETUP_LOCK_COPY.hostRetarget : SETUP_LOCK_COPY.retargetOk)
+        : (host ? SETUP_LOCK_COPY.hostOk : SETUP_LOCK_COPY.defaultOk));
+    } else {
+      hint = (preview && preview.err) || "这里不能放地基，请改点一块空地。";
+      setSetupCopy(hint);
+    }
+  }
+  function syncSetupHostUi() {
+    if (mode !== "setup") return;
+    if (isOnlineGuest()) {
+      applyGuestSetupCopy();
+      return;
+    }
+    applyBasePreview(previewBase || setupLock.get(), "default");
+  }
+  function suggestAndPreviewBase() {
+    const found = findDefaultBaseOrigin(sim, PLAY_BASE_SIZE);
+    setupLock = createSetupPreviewLock(null);
+    applyBasePreview({
+      minX: found.minX,
+      minY: found.minY,
+      ok: !!found.ok,
+      err: found.ok ? "" : (found.err || sim.lastError || "找不到可放的地基")
+    }, "default");
+  }
+  function previewFromWorld(world) {
+    const c = sim.tryGetCellUnder(world);
+    if (!c.ok) return { minX: 0, minY: 0, ok: false, err: "请点在地图空地上选择地基" };
+    const o = originFromCell(c.x, c.y);
+    const ok = sim.canPlaceBase(o.minX, o.minY);
+    return { minX: o.minX, minY: o.minY, ok, err: ok ? "" : (sim.lastError || "这里不能放地基") };
+  }
+  function handleSetupPointer(type, world) {
+    if (mode !== "setup") return setupLock.get();
+    if (isOnlineGuest()) return setupLock.get();
+    if (!setupPointerUpdatesPreview(type)) return setupLock.get();
+    if (!world) return setupLock.get();
+    const next = previewFromWorld(world);
+    const already = setupLock.get();
+    const same = already && already.minX === next.minX && already.minY === next.minY && !!already.ok === !!next.ok;
+    applyBasePreview(next, same && already && already.ok ? "default" : (next.ok ? "retarget" : "error"));
+    return setupLock.get();
+  }
+
+  function beginSetup() {
+    online = false;
+    if (netClient) { try { netClient.close(); } catch (e) {} netClient = null; }
+    sim = newPlayMatch();
+    const mid = mapCenter();
+    camX = mid.x; camZ = mid.z;
+    selectedType = 1; axisX = 1; axisY = 0;
+    shopOpen = false; openedShopOnce = false;
+    placing = false; selectedBarricadeId = 0; selectedEnemyId = 0;
+    floaters = []; shake = 0; repairQueued = false;
+    shopEl.classList.add("hidden");
+    overlayEl.classList.add("hidden");
+    suggestAndPreviewBase();
+    setMode("setup");
+  }
+
+  function confirmBase() {
+    if (isOnlineGuest()) return;
+    if (!previewBase || !previewBase.ok) return;
+    if (online && netClient) {
+      const it = emptyIntent();
+      it.placeBase = true;
+      it.placeBaseMinX = previewBase.minX;
+      it.placeBaseMinY = previewBase.minY;
+      netClient.intent(it);
+      return;
+    }
+    if (!sim.tryPlaceBase(previewBase.minX, previewBase.minY)) {
+      hint = sim.lastError || "无法在这里确认地基";
+      return;
+    }
+    camX = sim.hero.position.x;
+    camZ = sim.hero.position.z;
+    hint = "地基已确认。靠近基地打开商店买路障，买完后点地图空地放下。";
+    setMode("play");
+    bannerText = "靠近基地，点「商店」买路障";
+    bannerTime = 2.4;
+    shopOpen = false;
+    shopEl.classList.add("hidden");
+  }
+
+  function restart() { beginSetup(); }
+
+  function toggleShop() {
+    if (mode !== "play") return;
+    if (!sim.shopAvailable) {
+      hint = "请先回到基地附近再开商店";
+      shopOpen = false;
+    } else shopOpen = !shopOpen;
+    shopEl.classList.toggle("hidden", !shopOpen);
+    renderShop();
+  }
+  function rotateAxis() {
+    const tx = axisX; axisX = -axisY; axisY = tx;
+    if (axisX === 0 && axisY === 0) axisX = 1;
+  }
+  function closeShopPanel() {
+    shopOpen = false;
+    shopEl.classList.add("hidden");
+  }
+  function showPlaceToast(msg, seconds) {
+    toastText = msg || "";
+    toastTime = seconds == null ? 2.6 : seconds;
+  }
+  function selectedTypeName() {
+    const def = sim.getBarricadeType(selectedType);
+    return def ? def.name : "路障";
+  }
+  function selectedStock() {
+    return (sim.hero && sim.hero.stock[selectedType]) || 0;
+  }
+  function ensureGhostPreview() {
+    if (pointerWorld) return;
+    const step = sim.config.cellSize;
+    const fx = Math.sin(aimYaw), fz = Math.cos(aimYaw);
+    pointerWorld = vadd(sim.hero.position, vec3(fx * step, 0, fz * step));
+  }
+  function enterPlaceMode(typeId) {
+    if (typeId) selectedType = typeId;
+    if (!selectedType) selectedType = 1;
+    placing = true;
+    closeShopPanel();
+    const n = selectedStock();
+    if (n <= 0) {
+      promptBuyFirst();
+      return false;
+    }
+    const flow = afterPurchaseFlow(true, "", selectedTypeName(), n);
+    hint = "点地图放置路障（已选" + selectedTypeName() + " ×" + n + "）";
+    ensureGhostPreview();
+    return true;
+  }
+  function promptBuyFirst() {
+    const msg = emptyStockMessage(!!sim.shopAvailable);
+    hint = msg;
+    showPlaceToast(msg, 3.2);
+    if (sim.shopAvailable) {
+      shopOpen = true;
+      shopEl.classList.remove("hidden");
+      renderShop();
+    }
+  }
+  function applyPurchaseResult(ok, lastError) {
+    const flow = afterPurchaseFlow(ok, lastError, selectedTypeName(), selectedStock());
+    hint = flow.hint;
+    showPlaceToast(flow.toast, ok ? 2.8 : 3.2);
+    if (flow.closeShop && flow.placing) enterPlaceMode(selectedType);
+    return flow;
+  }
+  function cellAtPointer() {
+    if (!pointerWorld) return null;
+    const c = sim.tryGetCellUnder(pointerWorld);
+    return c.ok ? c : null;
+  }
+  function aimToward(world) {
+    const d = vsub(world, sim.hero.position);
+    if (d.x * d.x + d.z * d.z > 0.0001) aimYaw = Math.atan2(d.x, d.z);
+  }
+
+  function collectIntent() {
+    const intent = emptyIntent();
+    if (mode !== "play") return intent;
+    let mx = moveX, mz = moveZ;
+    if (keys["KeyA"] || keys["ArrowLeft"]) mx -= 1;
+    if (keys["KeyD"] || keys["ArrowRight"]) mx += 1;
+    if (keys["KeyW"] || keys["ArrowUp"]) mz += 1;
+    if (keys["KeyS"] || keys["ArrowDown"]) mz -= 1;
+    /* 底部货架商店不再锁移动，避免一进对局就不能走 */
+    if (mouseOnCanvas && pointerWorld && !aimStickActive) aimToward(pointerWorld);
+    intent.moveX = mx;
+    intent.moveZ = mz;
+    intent.yaw = aimYaw;
+    intent.shopTypeId = selectedType > 0 ? selectedType : 1;
+    intent.placeTypeId = selectedType;
+    intent.placeAxisX = axisX;
+    intent.placeAxisY = axisY;
+    if (startQueued || keys["_spaceOnce"]) intent.startWaveEarly = sim.phase === MatchPhase.Prep;
+    if (buyQueued) intent.buy = true;
+    if (craftQueued) intent.craft = true;
+    if ((intent.buy || intent.craft) && online && netClient) {
+      pendingPurchase = beginPendingPurchase({
+        kind: intent.buy ? "buy" : "craft",
+        typeId: intent.shopTypeId,
+        gold: sim.hero.gold,
+        materials: sim.hero.materials,
+        stock: (sim.hero.stock && sim.hero.stock[intent.shopTypeId]) || 0,
+        lastError: sim.lastError || ""
+      });
+    }
+    const c = cellAtPointer();
+    if (placing && selectedType > 0 && !shopOpen && (placeQueued || keys["_placeOnce"])) {
+      if (c) { intent.place = true; intent.placeCellX = c.x; intent.placeCellY = c.y; }
+      else hint = "把点按落在空地上";
+    }
+    if (recallQueued && selectedBarricadeId) {
+      intent.recall = true;
+      intent.recallBarricadeId = selectedBarricadeId;
+    }
+    if (repairQueued && selectedBarricadeId) {
+      intent.repair = true;
+      intent.repairBarricadeId = selectedBarricadeId;
+    }
+    const wantSkill = skillQueued || keys["_skillOnce"];
+    const wantAtk = attackQueued || keys["_atkOnce"];
+    if (!shopOpen && !intent.place && sim.hero.alive) {
+      const range = wantSkill ? sim.config.skillRange : sim.config.attackRange;
+      let auto = null;
+      if (!wantSkill) {
+        auto = findAimTarget(sim.hero.position, aimYaw, sim.enemies, sim.config.attackRange, AUTO_FIRE_CONE);
+        if (!auto && !aimStickActive && !mouseOnCanvas) {
+          // 尚未瞄准时，自动打最近的敌人，枪口转向目标
+          let best = null, bestD = sim.config.attackRange;
+          for (const e of sim.enemies) {
+            if (!e.alive) continue;
+            const d = vdist(e.position, sim.hero.position);
+            if (d <= bestD) { best = e; bestD = d; }
+          }
+          if (best) { auto = best; aimToward(best.position); }
+        }
+      }
+      if (wantSkill) {
+        const n = findAimTarget(sim.hero.position, aimYaw, sim.enemies, range, AUTO_FIRE_CONE * 1.3);
+        intent.skill = true;
+        if (n) aimToward(n.position);
+      }
+      intent.attack = !wantSkill && (wantAtk || !!auto);
+      intent.yaw = aimYaw;
+    }
+    if (intent.attack) {
+      flashAtk = 0.12;
+      const hp = sim.hero.position;
+      const fx = Math.sin(aimYaw), fz = Math.cos(aimYaw);
+      tracers.push({ x: hp.x, z: hp.z, fx, fz, life: 0.1 });
+    }
+    if (intent.skill) flashSkill = 0.2;
+    attackQueued = skillQueued = placeQueued = startQueued = false;
+    buyQueued = craftQueued = recallQueued = repairQueued = false;
+    keys["_spaceOnce"] = keys["_placeOnce"] = keys["_skillOnce"] = keys["_atkOnce"] = false;
+    return intent;
+  }
+
+  function tick(ts) {
+    requestAnimationFrame(tick);
+    if (!lastTs) lastTs = ts;
+    let dt = (ts - lastTs) / 1000;
+    lastTs = ts;
+    if (dt > 0.05) dt = 0.05;
+    flashAtk = Math.max(0, flashAtk - dt);
+    flashSkill = Math.max(0, flashSkill - dt);
+    if (bannerTime > 0) {
+      bannerTime -= dt;
+      if (bannerTime <= 0) { bannerTime = 0; bannerText = ""; }
+    }
+    if (toastTime > 0) {
+      toastTime -= dt;
+      if (toastTime <= 0) { toastTime = 0; toastText = ""; }
+    }
+    if (shake > 0) shake = Math.max(0, shake - dt * 2.8);
+    for (let i = floaters.length - 1; i >= 0; i--) {
+      floaters[i].life -= dt;
+      floaters[i].rise += dt * 26;
+      if (floaters[i].life <= 0) floaters.splice(i, 1);
+    }
+    for (let i = tracers.length - 1; i >= 0; i--) {
+      tracers[i].life -= dt;
+      if (tracers[i].life <= 0) tracers.splice(i, 1);
+    }
+
+    if (mode === "play" && online && netClient) {
+      netClient.intent(collectIntent());
+    } else if (mode === "play") {
+      const intent = collectIntent();
+      sim.tick(dt, intent);
+      if (intent.place) {
+        if (sim.lastError) {
+          const msg = rejectedPlacementMessage(sim.lastError);
+          hint = msg;
+          showPlaceToast(msg, 3.2);
+        } else {
+          hint = "已放置。还可继续点地图放下，或再开商店补充。";
+          selectedBarricadeId = 0;
+          placing = selectedStock() > 0 || sim.phase === MatchPhase.Prep;
+          if (placing && selectedStock() > 0) ensureGhostPreview();
+        }
+      } else if (intent.buy || intent.craft) {
+        applyPurchaseResult(!sim.lastError, sim.lastError);
+      } else if (intent.recall) {
+        hint = sim.lastError ? sim.lastError : "已收回（返还一半花费）";
+        if (!sim.lastError) selectedBarricadeId = 0;
+      } else if (intent.repair) {
+        if (sim.lastError) {
+          hint = sim.lastError;
+          showPlaceToast(sim.lastError, 2.8);
+        } else {
+          hint = "路障已修好";
+          showPlaceToast("路障已修好", 1.8);
+        }
+      }
+      for (const ev of sim.combatEvents) pushFloater(ev);
+      if (sim.phase !== lastPhase) {
+        if (sim.phase === MatchPhase.Combat) {
+          bannerText = "第 " + (sim.waveIndex + 1) + " 波来袭" +
+            (sim.lastEarlyBonus > 0 ? " · 提前开波 +" + sim.lastEarlyBonus + " 金" : "");
+          bannerTime = 2.0;
+        } else if (sim.phase === MatchPhase.Prep && sim.waveIndex > 0) {
+          const hurt = sim.barricades.some((b) => b.alive && b.hp < b.maxHp);
+          bannerText = hurt ? "休整：点受损路障按「修理」，或提前开波拿金币" : "休整中：布置防线，提前开波可获金币";
+          bannerTime = 2.4;
+        }
+        lastPhase = sim.phase;
+      }
+      const k = 1 - Math.pow(0.001, dt);
+      camX += (sim.hero.position.x - camX) * k;
+      camZ += (sim.hero.position.z - camZ) * k;
+    } else if (mode === "setup") {
+      const mid = mapCenter();
+      camX += (mid.x - camX) * 0.15;
+      camZ += (mid.z - camZ) * 0.15;
+    }
+
+    if (mode === "play" && shopOpen && !sim.shopAvailable) {
+      shopOpen = false;
+      shopEl.classList.add("hidden");
+      hint = "离开了商店范围";
+    }
+
+    updateHud();
+    if (shopOpen) renderShop();
+    bannerEl.textContent = bannerText;
+    bannerEl.classList.toggle("hidden", !bannerText);
+    if (toastEl) {
+      toastEl.textContent = toastText;
+      toastEl.classList.toggle("hidden", !toastText);
+    }
+    if (placeBtn) placeBtn.classList.toggle("on", mode === "play" && placing && selectedType > 0 && !shopOpen && selectedStock() > 0);
+    draw();
+    maybeEnd();
+  }
+
+  function updateHud() {
+    const h = sim.hero;
+    if (mode === "setup") {
+      hudEl.innerHTML = `<div class="row"><span>选 4×4 地基</span>` +
+        `<span class="funds"><b>${PLAY_STARTING_GOLD}</b> 金 · <b>${PLAY_STARTING_MATERIALS}</b> 材</span></div>`;
+      hintEl.textContent = "";
+      flavorEl.classList.add("hidden");
+      if (coachEl) coachEl.classList.add("hidden");
+      if (wavePanel) wavePanel.classList.add("hidden");
+      return;
+    }
+    if (mode !== "play") {
+      hudEl.innerHTML = "";
+      hintEl.textContent = "";
+      if (coachEl) coachEl.classList.add("hidden");
+      if (wavePanel) wavePanel.classList.add("hidden");
+      return;
+    }
+    const waveNo = Math.min(sim.waveIndex + 1, sim.config.waves.length);
+    let time = "";
+    if (sim.phase === MatchPhase.Prep) time = "准备 " + Math.ceil(Math.max(0, sim.phaseTimer)) + "s";
+    else if (sim.phase === MatchPhase.Combat) time = "战斗中 · 自动射击";
+    else time = PHASE[sim.phase] || "";
+    hudEl.innerHTML =
+      `<div class="row"><span>基地 <b>${sim.baseHp}</b>/${sim.config.baseMaxHp}</span>` +
+      `<span>鸽子 <b>${h.alive ? h.hp : 0}</b>/${h.maxHp}${h.alive ? "" : "（复活 " + Math.ceil(Math.max(0, h.respawnTimer)) + "s）"}</span></div>` +
+      `<div class="row"><span>金币 <b>${h.gold}</b></span><span>材料 <b>${h.materials}</b></span>` +
+      `<span>路障 <b>${sim.placedBarricadeCount}</b>/${sim.config.barricadeCap}</span></div>` +
+      `<div class="row"><span>第 <b>${waveNo}</b>/${sim.config.waves.length} 波</span><span class="wave-soon">${time}</span>` +
+      `<span>${sim.shopAvailable ? "商店可开" : "远离商店"}</span></div>`;
+    stockEl.innerHTML = sim.config.barricadeTypes.map((t) => {
+      const on = selectedType === t.id;
+      const empty = (h.stock[t.id] || 0) <= 0;
+      return `<button type="button" class="chip ${on ? "on" : ""} ${empty ? "empty" : ""}" data-type="${t.id}">${t.name} ×${h.stock[t.id]}${on ? "（已选）" : ""}</button>`;
+    }).join("");
+    hintEl.textContent = hint;
+    renderWavePanel();
+    if (waveBtn) {
+      const bonus = sim.previewEarlyBonus();
+      waveBtn.textContent = (sim.phase === MatchPhase.Prep && bonus > 0) ? ("开波 +" + bonus + "金") : "开波";
+      waveBtn.classList.toggle("reward", sim.phase === MatchPhase.Prep && bonus > 0);
+    }
+    if (skillBtn) {
+      const cd = sim.hero.skillCd;
+      skillBtn.textContent = cd > 0.05 ? ("技能 " + Math.ceil(cd) + "s") : "技能";
+    }
+    if (repairBtn) {
+      const sel = sim.barricades.find((b) => b.alive && b.id === selectedBarricadeId);
+      if (sel && sel.hp < sel.maxHp && sim.phase === MatchPhase.Prep) {
+        const def = sim.getBarricadeType(sel.typeId);
+        const cost = repairGoldCost(sel.hp, sel.maxHp, def ? def.goldCost : 20);
+        repairBtn.textContent = "修理 " + cost + "金";
+      } else repairBtn.textContent = "修理";
+    }
+    if (coachEl) {
+      const canPlace = sim.phase === MatchPhase.Prep || sim.phase === MatchPhase.Combat;
+      if (canPlace) {
+        coachEl.textContent = coachText({
+          shopOpen,
+          stock: selectedStock(),
+          typeName: selectedTypeName(),
+          shopAvailable: !!sim.shopAvailable
+        });
+        coachEl.classList.remove("hidden");
+      } else coachEl.classList.add("hidden");
+    }
+    if (sim.flavor.isVisible) {
+      flavorEl.textContent = sim.flavor.text;
+      flavorEl.style.opacity = String(Math.min(1, sim.flavor.visibleRemaining / 0.25));
+      flavorEl.classList.remove("hidden");
+    } else flavorEl.classList.add("hidden");
+  }
+
+  function renderShop(force) {
+    const h = sim.hero || { gold: 0, materials: 0 };
+    const plan = shopRenderPlan({
+      open: shopOpen,
+      gold: h.gold,
+      materials: h.materials,
+      selectedType,
+      catalog: sim.config.barricadeTypes
+    }, lastShopKey, force);
+    lastShopKey = plan.key;
+    if (!shopOpen) return;
+    if (!plan.rewrite) return;
+    shopEl.innerHTML = plan.html;
+  }
+
+  function maybeEnd() {
+    if (mode !== "play") return;
+    if (sim.phase !== MatchPhase.Victory && sim.phase !== MatchPhase.Defeat) return;
+    const sum = formatRunSummary(sim.stats, sim.phase);
+    const win = sum.win;
+    overlayEl.innerHTML = `<div class="card sheet"><div class="sheet-body"><h2>${sum.title}</h2>` +
+      `<p>${win ? "十波守住了。鸽子没有鸽。" : "入侵者冲进了基地。再选一次基地位置？"}</p>` +
+      `<ul class="stats">${sum.lines.map((l) => "<li>" + l + "</li>").join("")}</ul></div>` +
+      `<div class="sheet-actions"><button type="button" id="again">再来一局</button></div></div>`;
+    overlayEl.classList.remove("hidden");
+    setMode("end");
+  }
+
+  function renderWavePanel() {
+    if (!wavePanel) return;
+    if (mode !== "play" || !sim.baseReady) { wavePanel.classList.add("hidden"); return; }
+    const total = sim.config.waves.length;
+    const rows = sim.nextWavePreview();
+    const line = formatWavePreviewLine(rows);
+    const bits = rows.map((r) => {
+      const cls = r.role === "砸墙" ? "role-smash" : r.role === "飞行" ? "role-fly" : "";
+      const tag = r.role !== "地面" ? "（" + r.role + "）" : "";
+      return `<span class="${cls}">${r.name}×${r.count}${tag}</span>`;
+    }).join("　");
+    if (sim.phase === MatchPhase.Prep) {
+      const bonus = sim.previewEarlyBonus();
+      wavePanel.innerHTML =
+        `<div class="wave-title">下一波 第 ${sim.waveIndex + 1}/${total}</div>` +
+        `<div class="wave-line">${bits || line || "无"}</div>` +
+        `<div class="wave-hint">${bonus > 0 ? "提前开波可获 " + bonus + " 金。" : "准备时间即将结束。"}地图黄线是地面来路，青线是飞行来路。</div>`;
+      wavePanel.classList.remove("hidden");
+    } else if (sim.phase === MatchPhase.Combat) {
+      const left = sim.enemies.filter((e) => e.alive).length;
+      wavePanel.innerHTML =
+        `<div class="wave-title">本波 第 ${sim.waveIndex + 1}/${total} · 剩余 ${left}</div>` +
+        `<div class="wave-line">${bits || line || "无"}</div>` +
+        `<div class="wave-hint">处决者会砸墙，骨龙走青线飞越路障。点敌人可查看生命。</div>`;
+      wavePanel.classList.remove("hidden");
+    } else wavePanel.classList.add("hidden");
+  }
+  function pushFloater(ev) {
+    let text, color;
+    if (ev.kind === "gold") { text = "+" + ev.amount + "金"; color = "#ffe08a"; }
+    else if (ev.kind === "mat") { text = "+" + ev.amount + "材"; color = "#d4b08a"; }
+    else if (ev.kind === "hero" || ev.kind === "base") { text = "-" + ev.amount; color = "#ff6b5a"; }
+    else if (ev.kind === "barricade") { text = "-" + ev.amount; color = "#ffb070"; }
+    else { text = "-" + ev.amount; color = ev.kill ? "#fff4a8" : "#fff1d0"; }
+    floaters.push({ x: ev.x, z: ev.z, text, color, life: 0.85, max: 0.85, rise: 0 });
+    if (ev.kind === "hero" || ev.kind === "base") shake = Math.max(shake, 0.2);
+  }
+  function drawApproachPaths(cell) {
+    if (mode !== "play" || sim.phase !== MatchPhase.Prep || !sim.baseReady) return;
+    const paths = sim.getApproachPaths();
+    for (const path of paths) {
+      ctx.strokeStyle = path.flying ? "rgba(110,190,255,0.55)" : "rgba(255,200,80,0.5)";
+      ctx.fillStyle = path.flying ? "rgba(110,190,255,0.35)" : "rgba(255,200,80,0.32)";
+      ctx.lineWidth = path.flying ? 2.5 : 3;
+      ctx.beginPath();
+      let started = false;
+      for (const c of path.cells) {
+        const w = sim.grid.cellCenter(c.x, c.y);
+        const p = worldToScreen(w.x, w.z);
+        if (!started) { ctx.moveTo(p.x, p.y); started = true; }
+        else ctx.lineTo(p.x, p.y);
+      }
+      ctx.stroke();
+      // dots every few cells so the route stays readable on a phone
+      for (let i = 0; i < path.cells.length; i += 2) {
+        const c = path.cells[i];
+        const w = sim.grid.cellCenter(c.x, c.y);
+        const p = worldToScreen(w.x, w.z);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, Math.max(2, cell * 0.1), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+  function drawFloaters() {
+    for (const f of floaters) {
+      const p = worldToScreen(f.x, f.z);
+      const t = f.life / f.max;
+      ctx.globalAlpha = Math.max(0, t);
+      ctx.fillStyle = f.color;
+      ctx.font = "bold 15px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.strokeStyle = "rgba(0,0,0,0.55)";
+      ctx.lineWidth = 3;
+      const y = p.y - (f.rise || 0);
+      ctx.strokeText(f.text, p.x, y);
+      ctx.fillText(f.text, p.x, y);
+      ctx.globalAlpha = 1;
+    }
+  }
+  function enemyAtPointer() {
+    if (!pointerWorld) return null;
+    let best = null, bestD = sim.config.cellSize * 0.95;
+    for (const e of sim.enemies) {
+      if (!e.alive) continue;
+      const d = vdist(e.position, pointerWorld);
+      if (d < bestD) { best = e; bestD = d; }
+    }
+    return best;
+  }
+  function drawGrid() {
+    const g = sim.grid, s = currentScale();
+    const cell = sim.config.cellSize * s;
+    for (let y = 0; y < g.height; y++) {
+      for (let x = 0; x < g.width; x++) {
+        const c = g.cellCenter(x, y);
+        const p = worldToScreen(c.x, c.z);
+        const block = g.getBlock(x, y);
+        if (block === CellBlockKind.Solid) ctx.fillStyle = "#2a2e36";
+        else if (block === CellBlockKind.Base) ctx.fillStyle = "#6b4b2a";
+        else ctx.fillStyle = ((x + y) & 1) ? "#3b5c3a" : "#345434";
+        ctx.fillRect(p.x - cell / 2, p.y - cell / 2, cell + 0.5, cell + 0.5);
+      }
+    }
+    if (sim.baseReady) {
+      const bc = sim.baseWorldCenter;
+      const bp = worldToScreen(bc.x, bc.z);
+      drawBase(ctx, bp.x, bp.y, cell * 2.2);
+    }
+    if (mode === "setup" && previewBase) {
+      const size = PLAY_BASE_SIZE;
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const w = sim.grid.cellCenter(previewBase.minX + x, previewBase.minY + y);
+          const p = worldToScreen(w.x, w.z);
+          ctx.fillStyle = previewBase.ok ? "rgba(90,180,80,0.45)" : "rgba(200,50,40,0.45)";
+          ctx.fillRect(p.x - cell / 2, p.y - cell / 2, cell, cell);
+          ctx.strokeStyle = previewBase.ok ? "rgba(220,255,200,0.9)" : "rgba(255,180,180,0.9)";
+          ctx.strokeRect(p.x - cell / 2, p.y - cell / 2, cell, cell);
+        }
+      }
+    }
+  }
+
+  function drawBase(c, x, y, size) {
+    c.save();
+    c.translate(x, y);
+    c.fillStyle = "#c9b394";
+    c.beginPath();
+    c.roundRect(-size * 0.35, -size * 0.05, size * 0.7, size * 0.35, 6);
+    c.fill();
+    c.fillStyle = "#b4452c";
+    c.beginPath();
+    c.moveTo(0, -size * 0.42);
+    c.lineTo(size * 0.42, -size * 0.02);
+    c.lineTo(-size * 0.42, -size * 0.02);
+    c.closePath();
+    c.fill();
+    c.fillStyle = "#eee8dc";
+    c.beginPath();
+    c.ellipse(0, size * 0.18, size * 0.16, size * 0.08, 0, 0, Math.PI * 2);
+    c.fill();
+    c.restore();
+  }
+
+  function drawPigeon(c, x, y, yaw, size, alive) {
+    c.save();
+    c.translate(x, y);
+    // 让本地 +X 对准瞄准方向（屏幕上 yaw=0 朝上）
+    c.rotate(Math.atan2(-Math.cos(yaw), Math.sin(yaw)));
+    if (!alive) c.globalAlpha = 0.4;
+    // 尾巴
+    c.fillStyle = "#b7b0a4";
+    c.beginPath();
+    c.moveTo(-size * 0.42, 0);
+    c.lineTo(-size * 0.78, -size * 0.18);
+    c.lineTo(-size * 0.7, 0);
+    c.lineTo(-size * 0.78, size * 0.18);
+    c.closePath();
+    c.fill();
+    // 身体
+    c.fillStyle = "#efeae1";
+    c.beginPath(); c.ellipse(-size * 0.06, 0, size * 0.42, size * 0.3, 0, 0, Math.PI * 2); c.fill();
+    // 翅膀
+    c.fillStyle = "#cfc8bc";
+    c.beginPath(); c.ellipse(-size * 0.08, size * 0.2, size * 0.34, size * 0.16, 0.35, 0, Math.PI * 2); c.fill();
+    c.fillStyle = "#ddd7cc";
+    c.beginPath(); c.ellipse(-size * 0.1, -size * 0.18, size * 0.28, size * 0.13, -0.25, 0, Math.PI * 2); c.fill();
+    // 虹彩颈
+    const neck = c.createLinearGradient(size * 0.1, 0, size * 0.28, 0);
+    neck.addColorStop(0, "#efeae1");
+    neck.addColorStop(0.5, "#6fbf9a");
+    neck.addColorStop(1, "#7a6aad");
+    c.fillStyle = neck;
+    c.beginPath(); c.ellipse(size * 0.18, 0, size * 0.16, size * 0.18, 0, 0, Math.PI * 2); c.fill();
+    // 头
+    c.fillStyle = "#f6f2ea";
+    c.beginPath(); c.arc(size * 0.38, -size * 0.04, size * 0.2, 0, Math.PI * 2); c.fill();
+    // 小红巾，增加辨识
+    c.fillStyle = "#c4453a";
+    c.beginPath(); c.ellipse(size * 0.3, size * 0.08, size * 0.1, size * 0.05, 0.2, 0, Math.PI * 2); c.fill();
+    // 眼
+    c.fillStyle = "#1a1a1a";
+    c.beginPath(); c.arc(size * 0.44, -size * 0.1, size * 0.045, 0, Math.PI * 2); c.fill();
+    c.fillStyle = "#fff";
+    c.beginPath(); c.arc(size * 0.455, -size * 0.115, size * 0.018, 0, Math.PI * 2); c.fill();
+    // 喙
+    c.fillStyle = "#e3942e";
+    c.beginPath();
+    c.moveTo(size * 0.54, -size * 0.04);
+    c.lineTo(size * 0.78, 0.0);
+    c.lineTo(size * 0.54, size * 0.07);
+    c.closePath(); c.fill();
+    c.fillStyle = "#c46a6a";
+    c.beginPath(); c.arc(size * 0.5, -size * 0.01, size * 0.035, 0, Math.PI * 2); c.fill();
+    // 枪：沿 +X，从身侧伸出，枪口朝瞄准方向
+    c.fillStyle = "#2b3038";
+    c.fillRect(size * 0.12, size * 0.12, size * 0.72, size * 0.1);
+    c.fillStyle = "#1a1d22";
+    c.fillRect(size * 0.78, size * 0.1, size * 0.16, size * 0.14);
+    c.fillStyle = "#5a4632";
+    c.fillRect(size * 0.22, size * 0.2, size * 0.12, size * 0.16);
+    c.fillStyle = "#6d747c";
+    c.beginPath(); c.arc(size * 0.28, size * 0.17, size * 0.05, 0, Math.PI * 2); c.fill();
+    if (flashAtk > 0) {
+      const a = flashAtk / 0.12;
+      c.fillStyle = `rgba(255,220,120,${a})`;
+      c.beginPath();
+      c.moveTo(size * 0.94, size * 0.17);
+      c.lineTo(size * 1.28, size * 0.02);
+      c.lineTo(size * 1.2, size * 0.17);
+      c.lineTo(size * 1.28, size * 0.32);
+      c.closePath(); c.fill();
+    }
+    c.restore();
+  }
+
+  function hpBar(c, x, y, w, hp, max) {
+    const t = Math.max(0, hp / Math.max(1, max));
+    c.fillStyle = "rgba(0,0,0,0.45)";
+    c.fillRect(x - w / 2, y, w, 5);
+    c.fillStyle = t > 0.45 ? "#7dcc62" : t > 0.2 ? "#e0b24a" : "#d4544a";
+    c.fillRect(x - w / 2, y, w * t, 5);
+  }
+  function drawWalker(c, x, y, s) {
+    c.save(); c.translate(x, y);
+    c.fillStyle = "#4a5d72";
+    c.beginPath(); c.roundRect(-s * 0.28, -s * 0.15, s * 0.56, s * 0.5, 4); c.fill();
+    c.fillStyle = "#d8c39a";
+    c.beginPath(); c.arc(0, -s * 0.28, s * 0.2, 0, Math.PI * 2); c.fill();
+    c.fillStyle = "#c4a36a";
+    c.beginPath(); c.arc(-s * 0.32, s * 0.08, s * 0.22, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = "#8a6a38"; c.lineWidth = 2;
+    c.beginPath(); c.arc(-s * 0.32, s * 0.08, s * 0.22, 0, Math.PI * 2); c.stroke();
+    c.fillStyle = "#bcc6d0";
+    c.fillRect(s * 0.18, -s * 0.05, s * 0.38, s * 0.1);
+    c.restore();
+  }
+  function drawArcher(c, x, y, s) {
+    c.save(); c.translate(x, y);
+    c.fillStyle = "#2f6b3a";
+    c.beginPath(); c.roundRect(-s * 0.22, -s * 0.1, s * 0.44, s * 0.48, 5); c.fill();
+    c.fillStyle = "#d8c39a";
+    c.beginPath(); c.arc(0, -s * 0.26, s * 0.18, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = "#c9a45a"; c.lineWidth = 2; c.beginPath();
+    c.arc(-s * 0.28, 0, s * 0.32, -1.1, 1.1); c.stroke();
+    c.strokeStyle = "#edd9a0"; c.beginPath();
+    c.moveTo(-s * 0.28, -s * 0.3); c.lineTo(-s * 0.28, s * 0.3); c.stroke();
+    c.restore();
+  }
+  function drawSmasher(c, x, y, s) {
+    c.save(); c.translate(x, y);
+    c.fillStyle = "#5a2c38";
+    c.beginPath(); c.roundRect(-s * 0.36, -s * 0.1, s * 0.72, s * 0.58, 6); c.fill();
+    c.fillStyle = "#c9b08a";
+    c.beginPath(); c.arc(0, -s * 0.32, s * 0.24, 0, Math.PI * 2); c.fill();
+    c.fillStyle = "#3a1c24";
+    c.beginPath(); c.ellipse(0, -s * 0.38, s * 0.3, s * 0.16, 0, Math.PI, 0); c.fill();
+    c.fillStyle = "#6d6a66";
+    c.fillRect(s * 0.22, -s * 0.55, s * 0.14, s * 0.7);
+    c.fillRect(s * 0.08, -s * 0.62, s * 0.42, s * 0.16);
+    c.restore();
+  }
+  function drawFlyer(c, x, y, s) {
+    c.save(); c.translate(x, y);
+    c.fillStyle = "#6e8b8a";
+    c.beginPath();
+    c.moveTo(-s * 0.55, 0); c.lineTo(-s * 0.1, -s * 0.2); c.lineTo(-s * 0.05, 0.1); c.closePath(); c.fill();
+    c.beginPath();
+    c.moveTo(s * 0.55, 0); c.lineTo(s * 0.1, -s * 0.2); c.lineTo(s * 0.05, 0.1); c.closePath(); c.fill();
+    c.fillStyle = "#9aa7a4";
+    c.beginPath(); c.ellipse(0, 0, s * 0.28, s * 0.18, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = "#d6d0c6";
+    c.beginPath(); c.ellipse(s * 0.16, -s * 0.12, s * 0.16, s * 0.12, -0.3, 0, Math.PI * 2); c.fill();
+    c.fillStyle = "#2a2a2a";
+    c.beginPath(); c.arc(s * 0.22, -s * 0.16, s * 0.04, 0, Math.PI * 2); c.fill();
+    c.restore();
+  }
+  function drawBarricade(c, b, cell) {
+    const g = sim.grid;
+    for (let i = 0; i < b.length; i++) {
+      const cx = b.cellX + b.axisX * i;
+      const cy = b.cellY + b.axisY * i;
+      const w = g.cellCenter(cx, cy);
+      const p = worldToScreen(w.x, w.z);
+      c.fillStyle = b.typeId === 2 ? "#6a4630" : b.typeId === 3 ? "#8a5a30" : "#7a5230";
+      const pad = cell * 0.12;
+      c.fillRect(p.x - cell / 2 + pad, p.y - cell / 2 + pad, cell - pad * 2, cell - pad * 2);
+      c.strokeStyle = b.id === selectedBarricadeId ? "#ffe08a" : "#3a2416";
+      c.lineWidth = b.id === selectedBarricadeId ? 3 : 1.5;
+      c.strokeRect(p.x - cell / 2 + pad, p.y - cell / 2 + pad, cell - pad * 2, cell - pad * 2);
+      if (i === 0) hpBar(c, p.x, p.y - cell * 0.42, cell * 0.7, b.hp, b.maxHp);
+    }
+  }
+  function drawGhost() {
+    if (mode !== "play" || !placing || selectedType <= 0 || shopOpen) return;
+    if (selectedStock() <= 0) return;
+    ensureGhostPreview();
+    const c = cellAtPointer();
+    if (!c) return;
+    const def = sim.getBarricadeType(selectedType);
+    if (!def) return;
+    const cell = sim.config.cellSize * currentScale();
+    let ok = true;
+    let first = null;
+    for (let i = 0; i < def.cellLength; i++) {
+      const x = c.x + axisX * i, y = c.y + axisY * i;
+      if (!sim.grid.canBuildOn(x, y)) ok = false;
+      const w = sim.grid.cellCenter(x, y);
+      const p = worldToScreen(w.x, w.z);
+      if (i === 0) first = p;
+      ctx.fillStyle = ok ? "rgba(255,220,80,0.42)" : "rgba(200,40,40,0.45)";
+      ctx.strokeStyle = ok ? "rgba(255,230,120,0.95)" : "rgba(255,90,70,0.95)";
+      ctx.lineWidth = 2;
+      ctx.fillRect(p.x - cell / 2, p.y - cell / 2, cell, cell);
+      ctx.strokeRect(p.x - cell / 2 + 1, p.y - cell / 2 + 1, cell - 2, cell - 2);
+    }
+    if (first) {
+      ctx.fillStyle = ok ? "#ffe9a8" : "#ffd0c8";
+      ctx.font = `bold ${Math.max(12, cell * 0.28)}px sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "bottom";
+      ctx.strokeStyle = "rgba(0,0,0,0.65)";
+      ctx.lineWidth = 3;
+      const label = "点地图放置路障";
+      ctx.strokeText(label, first.x, first.y - cell * 0.52);
+      ctx.fillText(label, first.x, first.y - cell * 0.52);
+    }
+  }
+  function drawTelegraphs(cell) {
+    const t = performance.now() / 1000;
+    for (const tg of sim.telegraphs) {
+      const w = sim.grid.cellCenter(tg.x, tg.y);
+      const p = worldToScreen(w.x, w.z);
+      const pulse = 0.55 + 0.45 * Math.sin(t * 8);
+      const r = cell * (0.55 + (1 - tg.remaining / Math.max(tg.duration, 0.01)) * 0.35);
+      ctx.strokeStyle = `rgba(255,160,60,${0.35 + pulse * 0.5})`;
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = `rgba(255,120,40,${0.2 + pulse * 0.2})`;
+      ctx.beginPath(); ctx.arc(p.x, p.y, r * 0.55, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ffe0b0";
+      ctx.font = `bold ${Math.max(11, cell * 0.28)}px sans-serif`;
+      ctx.textAlign = "center";
+      ctx.fillText("来袭", p.x, p.y - r * 0.7);
+    }
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "#1a1d24";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    if (!canvas.width) return;
+    const cell = sim.config.cellSize * currentScale();
+    const ox = shake > 0 ? (Math.random() - 0.5) * 10 * shake : 0;
+    const oy = shake > 0 ? (Math.random() - 0.5) * 10 * shake : 0;
+    ctx.save();
+    if (shake > 0) ctx.translate(ox, oy);
+    drawGrid();
+    if (mode === "play" || mode === "end") {
+      drawApproachPaths(cell);
+      for (const b of sim.barricades) if (b.alive) drawBarricade(ctx, b, cell);
+      drawTelegraphs(cell);
+      for (const d of sim.drops) if (d.alive) {
+        const p = worldToScreen(d.position.x, d.position.z);
+        ctx.fillStyle = d.materials > 0 && d.gold <= 0 ? "#8a6a44" : "#e6b800";
+        ctx.beginPath(); ctx.arc(p.x, p.y, cell * 0.16, 0, Math.PI * 2); ctx.fill();
+      }
+      const drawers = { 0: drawWalker, 1: drawArcher, 2: drawSmasher, 3: drawFlyer };
+      for (const e of sim.enemies) if (e.alive) {
+        const p = worldToScreen(e.position.x, e.position.z);
+        const s = cell * (e.kind === EnemyKind.Flyer ? 0.95 : e.kind === EnemyKind.Smasher ? 0.9 : 0.75);
+        (drawers[e.kind] || drawWalker)(ctx, p.x, p.y, s);
+        hpBar(ctx, p.x, p.y - s * 0.7, s * 1.1, e.hp, e.maxHp);
+        const def = sim.getEnemyType(e.kind);
+        const role = enemyRoleLabel(def);
+        const inspect = e.id === selectedEnemyId;
+        if (inspect || role !== "地面") {
+          ctx.fillStyle = role === "砸墙" ? "#ffb090" : role === "飞行" ? "#b8e0ff" : "#f4e8c8";
+          ctx.font = `bold ${Math.max(10, cell * 0.22)}px sans-serif`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "bottom";
+          const label = inspect ? ((def ? def.name : "敌人") + " " + Math.ceil(e.hp) + "/" + e.maxHp + " " + role) : role;
+          ctx.strokeStyle = "rgba(0,0,0,0.6)";
+          ctx.lineWidth = 3;
+          ctx.strokeText(label, p.x, p.y - s * 0.86);
+          ctx.fillText(label, p.x, p.y - s * 0.86);
+        }
+      }
+      const hp = worldToScreen(sim.hero.position.x, sim.hero.position.z);
+      // 瞄准线
+      if (sim.hero.alive) {
+        const fx = Math.sin(aimYaw), fz = Math.cos(aimYaw);
+        const reach = sim.config.attackRange;
+        const a = worldToScreen(sim.hero.position.x, sim.hero.position.z);
+        const b = worldToScreen(sim.hero.position.x + fx * reach, sim.hero.position.z + fz * reach);
+        ctx.strokeStyle = "rgba(180,220,255,0.28)";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      for (const tr of tracers) {
+        const a = worldToScreen(tr.x, tr.z);
+        const b = worldToScreen(tr.x + tr.fx * 3.2, tr.z + tr.fz * 3.2);
+        ctx.strokeStyle = `rgba(255,230,120,${tr.life / 0.1})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      }
+      if (flashSkill > 0) {
+        ctx.strokeStyle = `rgba(120,200,255,${flashSkill / 0.2})`;
+        ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(hp.x, hp.y, cell * 1.2, 0, Math.PI * 2); ctx.stroke();
+      }
+      if (sim.heroes) {
+        for (const h of sim.heroes) {
+          if (!h || h.playerId === sim.hero.playerId) continue;
+          const tp = worldToScreen(h.position.x, h.position.z);
+          drawPigeon(ctx, tp.x, tp.y, h.yaw || 0, cell * 0.88, h.alive);
+          if (h.alive) hpBar(ctx, tp.x, tp.y + cell * 0.5, cell * 0.8, h.hp, h.maxHp);
+          ctx.fillStyle = "#d7e6ff";
+          ctx.font = `bold ${Math.max(11, cell * 0.24)}px sans-serif`;
+          ctx.textAlign = "center";
+          ctx.strokeStyle = "rgba(0,0,0,0.6)";
+          ctx.lineWidth = 3;
+          const nm = "队友";
+          ctx.strokeText(nm, tp.x, tp.y - cell * 0.7);
+          ctx.fillText(nm, tp.x, tp.y - cell * 0.7);
+        }
+      }
+      drawPigeon(ctx, hp.x, hp.y, aimYaw, cell * 0.92, sim.hero.alive);
+      if (sim.hero.alive) hpBar(ctx, hp.x, hp.y + cell * 0.5, cell * 0.85, sim.hero.hp, sim.hero.maxHp);
+      drawGhost();
+      drawFloaters();
+    }
+    ctx.restore();
+  }
+
+  window.addEventListener("keydown", (e) => {
+    keys[e.code] = true;
+    if (e.code === "Space") { e.preventDefault(); if (mode === "setup") confirmBase(); else keys["_spaceOnce"] = true; }
+    if (e.code === "Enter" && mode === "setup") confirmBase();
+    if (e.code === "KeyQ") keys["_skillOnce"] = true;
+    if (e.code === "KeyE") toggleShop();
+    if (e.code === "KeyB" && shopOpen) buyQueued = true;
+    if (e.code === "KeyR") rotateAxis();
+    if (e.code === "Escape") { selectedType = selectedType ? 0 : 1; placing = selectedType > 0; }
+    if (e.code === "Digit1") { selectedType = 1; placing = true; }
+    if (e.code === "Digit2") { selectedType = 2; placing = true; }
+    if (e.code === "Digit3") { selectedType = 3; placing = true; }
+    if (["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space"].includes(e.code)) e.preventDefault();
+  });
+  window.addEventListener("keyup", (e) => { keys[e.code] = false; });
+
+  function handleCanvasTap() {
+    if (mode === "setup") {
+      handleSetupPointer("pointerdown", pointerWorld);
+      return;
+    }
+    if (mode !== "play") return;
+    if (shopOpen) return;
+    const c = cellAtPointer();
+    if (!c) return;
+    const bid = sim.grid.getBarricadeId(c.x, c.y);
+    if (bid > 0 && sim.phase === MatchPhase.Prep && !(placing && selectedStock() > 0)) {
+      selectedBarricadeId = bid;
+      hint = "已选路障，可按「收回」";
+      return;
+    }
+    if (selectedType <= 0) selectedType = 1;
+    const wantPlace = placing || sim.phase === MatchPhase.Prep;
+    if (wantPlace && selectedStock() <= 0) { promptBuyFirst(); return; }
+    if (placing && selectedStock() > 0) { placeQueued = true; return; }
+    if (sim.phase === MatchPhase.Prep && selectedStock() > 0) {
+      placing = true;
+      placeQueued = true;
+      return;
+    }
+    const en = enemyAtPointer();
+    if (en) {
+      selectedEnemyId = en.id;
+      const def = sim.getEnemyType(en.kind);
+      hint = (def ? def.name : "敌人") + "　" + enemyRoleLabel(def) + "　生命 " + Math.ceil(en.hp) + "/" + en.maxHp;
+      return;
+    }
+    aimToward(pointerWorld);
+    attackQueued = true;
+  }
+
+  canvas.addEventListener("mousedown", (e) => {
+    pointerWorld = eventToWorld(e.clientX, e.clientY);
+    mouseOnCanvas = true;
+    if (e.button === 2) { skillQueued = true; e.preventDefault(); return; }
+    handleCanvasTap();
+  });
+  canvas.addEventListener("mousemove", (e) => {
+    pointerWorld = eventToWorld(e.clientX, e.clientY);
+    mouseOnCanvas = true;
+    if (mode === "setup") handleSetupPointer("mousemove", pointerWorld);
+    else if (mode === "play" && !aimStickActive) aimToward(pointerWorld);
+  });
+  canvas.addEventListener("mouseleave", () => { mouseOnCanvas = false; });
+  canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+  canvas.addEventListener("touchstart", (e) => {
+    e.preventDefault();
+    const t = e.changedTouches[0];
+    pointerWorld = eventToWorld(t.clientX, t.clientY);
+    handleCanvasTap();
+  }, { passive: false });
+  canvas.addEventListener("touchmove", (e) => {
+    e.preventDefault();
+    const t = e.changedTouches[0];
+    pointerWorld = eventToWorld(t.clientX, t.clientY);
+    if (mode === "setup") handleSetupPointer("touchmove", pointerWorld);
+  }, { passive: false });
+
+  function bindStick(el, knob, onMove, onEnd, state) {
+    function pos(clientX, clientY) {
+      const r = el.getBoundingClientRect();
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      let dx = clientX - cx, dy = clientY - cy;
+      const max = r.width * 0.36;
+      const m = Math.sqrt(dx * dx + dy * dy) || 1;
+      if (m > max) { dx = dx / m * max; dy = dy / m * max; }
+      knob.style.transform = `translate(${dx}px, ${dy}px)`;
+      onMove(dx / max, -dy / max);
+    }
+    el.addEventListener("pointerdown", (e) => {
+      state.active = true; state.id = e.pointerId;
+      el.setPointerCapture(e.pointerId);
+      pos(e.clientX, e.clientY);
+      e.preventDefault();
+    });
+    el.addEventListener("pointermove", (e) => {
+      if (!state.active || e.pointerId !== state.id) return;
+      pos(e.clientX, e.clientY);
+    });
+    const end = () => {
+      knob.style.transform = "translate(0,0)";
+      state.active = false; state.id = null;
+      onEnd();
+    };
+    el.addEventListener("pointerup", end);
+    el.addEventListener("pointercancel", end);
+  }
+  bindStick(document.getElementById("joy"), document.getElementById("knob"), (x, z) => { moveX = x; moveZ = z; }, () => { moveX = 0; moveZ = 0; }, moveStick);
+  bindStick(document.getElementById("aim-joy"), document.getElementById("aim-knob"), (x, z) => {
+    aimStickActive = true;
+    if (x * x + z * z > 0.04) aimYaw = Math.atan2(x, z);
+  }, () => { aimStickActive = false; }, aimStick);
+
+  document.getElementById("controls").addEventListener("click", (e) => {
+    const btn = e.target.closest("button");
+    if (!btn || mode !== "play") return;
+    const act = btn.dataset.act;
+    if (act === "atk") attackQueued = true;
+    if (act === "skill") skillQueued = true;
+    if (act === "place") {
+      if (placeButtonShouldQueuePlacement()) return;
+      if (placing && selectedStock() > 0 && !shopOpen) {
+        placing = false;
+        hint = "已退出放置。再点「放置」或库存按钮，然后点地图放下。";
+        return;
+      }
+      if (selectedStock() <= 0) promptBuyFirst();
+      else {
+        enterPlaceMode(selectedType);
+        hint = "点地图放置路障（已选" + selectedTypeName() + " ×" + selectedStock() + "）";
+      }
+    }
+    if (act === "rotate") rotateAxis();
+    if (act === "shop") toggleShop();
+    if (act === "wave") startQueued = true;
+    if (act === "repair") {
+      if (sim.phase !== MatchPhase.Prep) {
+        showPlaceToast("战斗中不能修理，等休整再修。", 2.4);
+        hint = "战斗中不能修理，等休整再修。";
+      } else if (!selectedBarricadeId) {
+        showPlaceToast("先点选一道受损路障，再按「修理」。", 2.6);
+        hint = "先点选一道受损路障，再按「修理」。";
+      } else repairQueued = true;
+    }
+    if (act === "recall") recallQueued = true;
+  });
+  stockEl.addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-type]");
+    if (!btn) return;
+    selectedType = Number(btn.dataset.type);
+    if (selectedStock() <= 0) promptBuyFirst();
+    else enterPlaceMode(selectedType);
+  });
+  shopEl.addEventListener("click", (e) => {
+    if (e.target.closest("#shopClose")) { closeShopPanel(); return; }
+    if (e.target.closest("#goPlace")) {
+      if (selectedStock() <= 0) {
+        showPlaceToast("请先购买一种路障，再去放置。", 2.8);
+        hint = "请先购买一种路障，再去放置。";
+        return;
+      }
+      enterPlaceMode(selectedType);
+      return;
+    }
+    const buy = buyFromShopTarget(e.target);
+    if (buy) {
+      selectedType = buy.typeId;
+      buyQueued = true;
+    }
+  });
+  confirmBtn.addEventListener("click", confirmBase);
+  overlayEl.addEventListener("click", (e) => {
+    const id = e.target.id;
+    if (id === "again" || id === "go") beginSetup();
+    if (id === "go-create") {
+      const nameEl = document.getElementById("player-name");
+      lobbyName = (nameEl && nameEl.value.trim()) || "鸽子";
+      connectAnd((c) => { setMode("lobby"); c.create(lobbyName); renderLobby(null); });
+    }
+    if (id === "go-join") {
+      const nameEl = document.getElementById("player-name");
+      const codeEl = document.getElementById("room-input");
+      lobbyName = (nameEl && nameEl.value.trim()) || "鸽子";
+      const code = codeEl ? codeEl.value.trim().toUpperCase() : "";
+      if (!code) { showPlaceToast("请先输入房间号", 2.2); return; }
+      connectAnd((c) => { setMode("lobby"); c.join(code, lobbyName); renderLobby(null); });
+    }
+    if (id === "copy-code") {
+      const code = document.getElementById("room-code");
+      if (code) { copyText(code.textContent.trim()); showPlaceToast("房间号已复制", 1.6); }
+    }
+    if (id === "copy-share") {
+      const code = document.getElementById("room-code");
+      if (code) { copyText(roomShareText(code.textContent.trim(), PLAY_URL)); showPlaceToast("邀请文案已复制", 1.6); }
+    }
+    if (id === "toggle-ready" && netClient) {
+      const me = (netClient.room && netClient.room.players || []).find((p) => p.id === netClient.playerId);
+      netClient.ready(!(me && me.ready));
+    }
+    if (id === "start-room" && netClient) netClient.start();
+    if (id === "leave-room" || id === "back-intro") {
+      if (netClient) { netClient.leave(); netClient.close(); }
+      online = false;
+      showStart();
+    }
+  });
+
+  function showStart(extra) {
+    online = false;
+    setMode("intro");
+    const mid = mapCenter();
+    camX = mid.x; camZ = mid.z;
+    const defaultServer = (typeof DEFAULT_MATCH_SERVER === "string" && DEFAULT_MATCH_SERVER) ? DEFAULT_MATCH_SERVER : "";
+    overlayEl.innerHTML = `<div class="card start sheet"><div class="sheet-body"><h1>flaked</h1><p class="sub">鸽子守家 · 网页试玩切片</p>` +
+      `<p>${SETUP_LOCK_COPY.intro}开局有 <b>${PLAY_STARTING_GOLD}</b> 金币和 <b>${PLAY_STARTING_MATERIALS}</b> 材料。</p>` +
+      `<details class="howto"><summary>玩法说明</summary>` +
+      `<p>放路障：靠近基地打开商店 → 点路障购买 → 点地图空地放下。商店只在基地附近可用。准备阶段可修理受损路障。</p>` +
+      `<p>准备阶段会显示下一波兵种，地图上的黄线是地面来路、青线是飞行来路。提前开波能拿到金币奖励。</p>` +
+      `<p>鸽子持枪自动射击：电脑用鼠标控制射击方向，手机用右侧瞄准摇杆。左侧摇杆或 WASD 负责移动。敌人会从基地外围各处出现，注意橙色「来袭」预警。</p>` +
+      `<p class="tiny">处决者会砸路障，骨龙会飞过路障。不能把通往基地的路完全封死。击倒或拾取时会出现「鸽了」。</p>` +
+      `</details>` +
+      (extra ? `<p class="lobby-status">${extra}</p>` : "") +
+      `<div class="field-row"><label>昵称</label><input type="text" id="player-name" maxlength="12" value="${lobbyName}" placeholder="鸽子">` +
+      `<label>房间号（加入时填写）</label><input type="text" id="room-input" maxlength="8" placeholder="例如 7K3M2P" autocomplete="off">` +
+      `<details class="howto"><summary>对局服地址（好友房可选）</summary>` +
+      `<label>对局服地址（好友房需要独立服务器）</label><input type="text" id="server-url" placeholder="wss://对局服地址" value="${defaultServer}"></details></div></div>` +
+      `<div class="sheet-actions menu-actions">` +
+      `<button type="button" id="go" class="go">一人练习</button>` +
+      `<button type="button" id="go-create">创建好友房</button>` +
+      `<button type="button" id="go-join">加入好友房</button>` +
+      `</div></div>`;
+    overlayEl.classList.remove("hidden");
+  }
+
+  showStart();
+  resize();
+  updateHud();
+  requestAnimationFrame(tick);
+})();
+
+</script>
+</body>
+</html>

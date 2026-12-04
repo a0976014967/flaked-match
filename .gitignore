@@ -1,0 +1,17 @@
+.env
+.env.*
+*.pem
+*.key
+node_modules/
+
+# 源角色表不在这个公开仓库（连同切片 PNG）
+unity/Assets/_Game/Art/Source/skeleton-roster.jpg
+unity/Assets/_Game/Art/Source/skeleton-roster.jpg.meta
+unity/Assets/StreamingAssets/Enemies/archer.png
+unity/Assets/StreamingAssets/Enemies/archer.png.meta
+unity/Assets/StreamingAssets/Enemies/bone_dragon.png
+unity/Assets/StreamingAssets/Enemies/bone_dragon.png.meta
+unity/Assets/StreamingAssets/Enemies/executioner.png
+unity/Assets/StreamingAssets/Enemies/executioner.png.meta
+unity/Assets/StreamingAssets/Enemies/shield_swordsman.png
+unity/Assets/StreamingAssets/Enemies/shield_swordsman.png.meta
