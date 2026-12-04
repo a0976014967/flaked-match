@@ -1,0 +1,13 @@
+{
+  "name": "flaked-match",
+  "private": true,
+  "version": "1.0.0",
+  "description": "flaked 网页好友房对局服（权威 WebSocket）",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server/match_server.mjs"
+  }
+}
