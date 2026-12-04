@@ -98,9 +98,13 @@ export function leaveRoom(room, playerId, now = Date.now()) {
     room.disconnectUntil[playerId] = now + RECONNECT_MS;
   } else {
     room.players = room.players.filter((x) => x.id !== playerId);
-    if (room.hostId === playerId && room.players.length) {
-      room.hostId = room.players[0].id;
-      room.players[0].isHost = true;
+  }
+  // 房主离开后把主机交给仍在座（连接中）的下一位，大厅直接移除，对局中保留重连名额。
+  if (room.hostId === playerId) {
+    const next = room.players.find((x) => x.connected);
+    if (next) {
+      room.hostId = next.id;
+      for (const x of room.players) x.isHost = x.id === next.id;
     }
   }
   return { ok: true };

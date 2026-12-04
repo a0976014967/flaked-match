@@ -498,6 +498,8 @@ export class MatchSimulation {
     this._previewCache = [];
     this.stats = emptyRunStats();
     this.baseReady = !config.deferBase;
+    // 好友房里只有这个玩家的 placeBase 能落下全房共用的 4×4 基地。
+    this.hostPlayerId = config.localPlayerId;
     this._buildPlayableGrid();
     if (this.baseReady) this._rebuildSpawnCells();
     const center = this.baseReady
@@ -555,8 +557,9 @@ export class MatchSimulation {
     this.combatEvents.length = 0;
     const intents = normalizeIntents(intent, this.config.localPlayerId);
     if (!this.baseReady) {
-      for (const it of Object.values(intents)) {
-        if (it && it.placeBase) this.tryPlaceBase(it.placeBaseMinX, it.placeBaseMinY);
+      const hostIntent = intents[this.hostPlayerId];
+      if (hostIntent && hostIntent.placeBase) {
+        this.tryPlaceBase(hostIntent.placeBaseMinX, hostIntent.placeBaseMinY);
       }
       return;
     }
@@ -1370,9 +1373,10 @@ export class MatchSimulation {
     return true;
   }
   tryPlaceBase(minX, minY) {
+    // 第一次成功确认后锁定：不再改位置、回血或重置准备时间。
+    if (this.baseReady) return false;
     if (!this.canPlaceBase(minX, minY)) return false;
     const { maxX, maxY } = this._fitsBase(minX, minY);
-    if (this.baseReady) this._clearBaseMarks();
     this.config.baseMinX = minX; this.config.baseMinY = minY;
     this.config.baseMaxX = maxX; this.config.baseMaxY = maxY;
     for (let y = minY; y <= maxY; y++) for (let x = minX; x <= maxX; x++) this.grid.markBase(x, y);
